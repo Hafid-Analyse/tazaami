@@ -104,3 +104,5 @@ label.f{display:block}label.f>span,.lb{display:block;font-weight:500;font-size:.
 
 /* الإعلان المرفوع يظهر كاملًا بلا قص */
 .cover:has(img){height:auto;background:var(--wash)}.cover img{position:static;display:block;height:auto;max-height:58vh;object-fit:contain}
+.setup{display:flex;align-items:center;gap:12px;padding:12px;overflow:hidden}.setup img{width:48px;height:48px;border-radius:14px;flex:none}.setup .ib{width:44px;height:44px;margin-inline-start:-4px}.setup small{display:block;line-height:1.45}
+.how{display:grid;gap:12px;padding:0;list-style:none;counter-reset:h}.how li{counter-increment:h;position:relative;padding:4px 44px 4px 0;min-height:34px}.how li::before{content:counter(h);position:absolute;right:0;top:0;width:32px;height:32px;border-radius:16px 16px 5px 5px;background:var(--sun);color:#3A2300;display:grid;place-items:center;font:700 1rem/1 Baloo}.how .i{vertical-align:-6px;color:var(--wine)}
