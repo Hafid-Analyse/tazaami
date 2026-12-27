@@ -1,0 +1,358 @@
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const P = { pen: 'M4 20l1-4.500L16 4.500a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.500 19z', key: 'M14.500 14a5 5 0 1 0-4.700-3.300L4 16.500V20h3.500l.5-2h2l.5-2.500 1.200-1.800a5 5 0 0 0 2.800.3zM16 8.500h.01', wa: 'M4 20l1.300-4A8 8 0 1 1 8.500 19zM9 9.500c0 3 2.500 5.500 5.500 5.500l1-1.800-2-1-1 .8a5 5 0 0 1-1.800-1.800l.8-1-1-2z', home: 'M3 11.500 12 4l9 7.500M5.500 10v10h13V10M10 20v-5a2 2 0 0 1 4 0v5', cal: 'M4 6h16v14H4zM4 10.500h16M8 3v5M16 3v5', users: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M16 4.300a3.500 3.500 0 0 1 0 6.500M18 14.500a6.500 6.500 0 0 1 3.500 5.500', set: 'M4 7h9M18 7h2M4 17h2M11 17h9M15.500 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8.500 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', plus: 'M12 5v14M5 12h14', ok: 'm5 12.500 4.500 4.500L19 7.500', x: 'M6 6l12 12M18 6 6 18', back: 'm9 5 7 7-7 7', go: 'm15 5-7 7 7 7', tel: 'M5 4h4l1.500 5-2.500 1.500a11 11 0 0 0 5.500 5.500L15 13.500l5 1.500v4a1.500 1.500 0 0 1-1.500 1.500A15 15 0 0 1 3.500 5.500 1.500 1.500 0 0 1 5 4z', find: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', link: 'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700l-1.300 1.300M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700l1.300-1.300', img: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9.500h.01', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M19 5l-1.400 1.400M6.400 17.600 5 19', moon: 'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z', eye: 'M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', out: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9', note: 'M12 8v5M12 16.500h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', walk: 'M13 5.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM9 21l2.500-6-2.500-2.500L10.500 8l3 2.500 3 .5M11.500 15l3 2 .5 4M8 12l2.500-4' };
+const I = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+const logo = `<svg class="logo" viewBox="55 180 520 280" role="img" aria-label="تزعمي"><path fill-rule="evenodd" d="${LOGO}"/></svg>`;
+const buzz = n => { try { navigator.vibrate && navigator.vibrate(n || 8); } catch { } };
+
+/* ---------- أدوات الحركة ---------- */
+let tT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 2200); };
+const roll = (el, to) => { if (!el) return; const a = +el.dataset.v || 0; el.dataset.v = to; if (calm || a === to) { el.textContent = to; return; } const t0 = performance.now(), f = t => { const k = Math.min(1, (t - t0) / 600); el.textContent = Math.round(a + (to - a) * (1 - (1 - k) ** 3)); if (k < 1 && +el.dataset.v === to) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+const morph = (from, fn, to) => { if (!document.startViewTransition || calm || !from) return fn(); from.style.viewTransitionName = 'poster'; const t = document.startViewTransition(() => { from.style.viewTransitionName = ''; fn(); const e = to(); if (e) e.style.viewTransitionName = 'poster'; }); t.finished.finally(() => { const e = to(); if (e) e.style.viewTransitionName = ''; }); };
+// الطبقات المفتوحة، وزر الرجوع في الهاتف يغلق آخرها
+const layers = []; let popping = false, skip = 0;
+const pushL = c => { layers.push(c); history.pushState({ l: layers.length }, ''); };
+const popL = c => { const i = layers.indexOf(c); if (i < 0) return false; layers.splice(i, 1); if (!popping) { skip++; history.back(); } return true; };
+addEventListener('popstate', () => { if (skip) return skip--; if (!layers.length) return; popping = true; try { layers.at(-1)(); } finally { popping = false; } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && layers.length) layers.at(-1)(); });
+
+// ورقة تُسحب بالإصبع وتُغلق بالسحب إلى الأسفل
+function sheet(html) {
+  const v = document.createElement('div'), s = document.createElement('div'); v.className = 'veil'; s.className = 'sheet'; s.setAttribute('role', 'dialog'); s.innerHTML = `<div class="grab"></div><div class="sb">${html}</div>`;
+  app.append(v, s); s.offsetHeight; v.classList.add('on'); s.classList.add('on'); buzz(5);
+  const close = () => { if (!popL(close)) return; s.classList.remove('dr', 'on'); s.style.transform = ''; v.style.opacity = ''; v.classList.remove('on'); setTimeout(() => { v.remove(); s.remove(); }, calm ? 0 : 420); };
+  pushL(close); v.onclick = close;
+  const sb = $('.sb', s); let y0 = null, y = 0, t0, last, vel = 0;
+  const mv = yy => { y = yy - y0; y = y < 0 ? -Math.sqrt(-y) * 2 : y; const n = performance.now(); vel = (yy - last) / Math.max(1, n - t0); last = yy; t0 = n; s.classList.add('dr'); s.style.transform = `translateY(${y}px)`; v.style.opacity = 1 - y / s.offsetHeight; };
+  const end = () => { if (y0 === null) return; y0 = null; s.classList.remove('dr'); if (y > s.offsetHeight * .3 || vel > .55) close(); else { s.style.transform = ''; v.style.opacity = ''; } y = 0; };
+  const g = $('.grab', s); g.onpointerdown = e => { g.setPointerCapture(e.pointerId); y0 = last = e.clientY; t0 = performance.now(); }; g.onpointermove = e => y0 !== null && mv(e.clientY); g.onpointerup = g.onpointercancel = end;
+  let ty; sb.addEventListener('touchstart', e => { ty = e.touches[0].clientY; vel = 0; }, { passive: true });
+  sb.addEventListener('touchmove', e => { const c = e.touches[0].clientY; if (y0 === null && sb.scrollTop <= 0 && c - ty > 8 && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { y0 = last = c; t0 = performance.now(); } if (y0 !== null) { e.preventDefault(); mv(c); } }, { passive: false });
+  sb.addEventListener('touchend', end);
+  return { el: s, close, $: q => $(q, s), $$: q => $$(q, s) };
+}
+// الرجوع بالسحب من حافة الشاشة
+function edgeBack(L, close) {
+  let x0 = null, dx = 0, t0;
+  L.addEventListener('pointerdown', e => { const r = L.getBoundingClientRect(); if (r.right - e.clientX < 26) { x0 = e.clientX; t0 = performance.now(); } });
+  L.addEventListener('pointermove', e => { if (x0 === null) return; dx = Math.max(0, x0 - e.clientX); L.style.transform = `translateX(${-dx}px)`; });
+  const up = () => { if (x0 === null) return; x0 = null; L.style.transition = 'transform .32s cubic-bezier(.22,.9,.24,1)'; if (dx > 90 || dx / (performance.now() - t0) > .5) { L.style.transform = 'translateX(-105%)'; setTimeout(() => close(true), calm ? 0 : 280); } else L.style.transform = ''; setTimeout(() => L.style.transition = '', 330); dx = 0; };
+  L.addEventListener('pointerup', up); L.addEventListener('pointercancel', up);
+}
+const seg = (b, cb) => { const s = b.parentNode, k = [...s.children].indexOf(b); s.style.setProperty('--k', k); [...s.children].forEach(x => x.setAttribute('aria-pressed', x === b)); buzz(5); cb && cb(k); };
+const press = (b, all) => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); buzz(5); };
+
+/* ---------- المظهر ---------- */
+let mode = 'auto'; try { mode = localStorage.tzMode || 'auto'; } catch { }
+const dk = matchMedia('(prefers-color-scheme:dark)');
+const paint = () => { document.documentElement.dataset.theme = mode === 'auto' ? (dk.matches ? 'dark' : 'light') : mode; }; dk.onchange = paint; paint();
+const setMode = m => { mode = m; try { localStorage.tzMode = m; } catch { } paint(); };
+const themeBtn = () => { const d = document.documentElement.dataset.theme === 'dark'; return `<button class="ib tap" data-theme-btn aria-label="${d ? 'الوضع النهاري' : 'الوضع الليلي'}">${I(d ? 'sun' : 'moon')}</button>`; };
+
+/* ---------- البيانات ---------- */
+const S = { me: null, today: '', programs: [], texts: [], users: null }, CO = ['#FBE3A8', '#BFE4F0', '#F6CF74', '#CFEBD9', '#F7C9B5', '#D9D3F5'];
+const can = k => !!S.me && (S.me.admin || S.me.perms.includes(k)), T = id => S.texts.find(t => t.id === id)?.v || '', prg = id => S.programs.find(p => p.id === id);
+const PERM = [['programs', 'إنشاء البرامج وفتح التسجيل'], ['attendance', 'تسجيل الحضور والإضافة بعين المكان'], ['money', 'استلام المبالغ'], ['reports', 'رؤية التقارير والمعفيين']];
+const norm = t => String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى|ئ/g, 'ي').replace(/ؤ/g, 'و').replace(/\s+/g, '').toLowerCase();
+const digits = t => String(t || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').replace(/^(00213|213)0?/, '0');
+const tel = t => t ? t.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)$/, '$1 $2 $3 $4') : '', hue = id => CO[(+String(id).replace(/\D/g, '') || 0) % 6];
+const fmt = (d, o) => new Date(d + (d.length > 10 ? '' : 'T00:00')).toLocaleDateString('ar-DZ-u-nu-latn', o);
+const dayOf = p => !p.day ? 'بلا تاريخ' : p.day === S.today ? 'اليوم' : fmt(p.day, { weekday: 'long', day: 'numeric', month: 'long', ...(p.day.slice(0, 4) !== (S.today || p.day).slice(0, 4) && { year: 'numeric' }) });
+const when = t => fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }) + ' ' + t.slice(11, 16);
+const yrs = n => n == null ? 'العمر غير مسجّل' : n > 10 || n < 3 ? n + ' سنة' : n + ' سنوات', who = n => n === 1 ? 'طفل واحد سجّله قريب' : n === 2 ? 'طفلان سجّلهما قريب' : n > 10 ? n + ' طفلًا سجّلهم قريب' : n + ' أطفال سجّلهم قريب';
+const ages = p => p.a != null && p.b != null ? `من ${p.a} إلى ${p.b} سنة` : p.a != null ? `من ${p.a} سنوات فما فوق` : p.b != null ? `إلى ${p.b} سنة` : '';
+const left = p => Math.max(0, p.cap - p.n), wins = p => p.cap || Math.max(p.n, 40);
+const urlOf = p => location.origin + location.pathname.replace(/index\.html$/, '') + '?p=' + p.id;
+const copyText = async (t, m) => { try { await navigator.clipboard.writeText(t); toast(m); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); toast(ok ? m : 'انسخ الرابط يدويًا'); } };
+const copy = p => copyText(urlOf(p), 'نُسخ رابط ' + p.name);
+const oops = e => { if (!e.auth) { toast(e.message); buzz([30, 40, 30]); } };
+const busy = async (b, f) => { if (b.disabled) return; b.disabled = true; b.classList.add('wait'); try { return await f(); } catch (e) { oops(e); } finally { b.disabled = false; b.classList.remove('wait'); } };
+
+// صور الإعلانات: تُحمَّل مرة وتبقى في الهاتف
+const posters = new Map, posterBox = 'caches' in window ? caches.open('tz-posters').catch(() => null) : null;
+async function loadPoster(p) {
+  const k = p.id + '/' + p.img; if (posters.has(k)) return; posters.set(k, ''); let v;
+  try { const c = await posterBox, u = '/_poster/' + k, h = c && await c.match(u); v = h ? await h.text() : (await API.org('poster', { id: p.id })).image; if (c && !h && v) c.put(u, new Response(v)); } catch { posters.delete(k); return; }
+  posters.set(k, v); $$(`img[data-ps="${k}"]`).forEach(i => { i.src = v; i.classList.add('in-p'); });
+}
+const pic = p => { if (!p.img) return Art.poster(p.art); if (p.img.length) return `<img alt="" src="${p.img}">`; const k = p.id + '/' + p.img, v = posters.get(k); if (!v) loadPoster(p); return `<img alt="" data-ps="${k}" ${v ? `src="${v}"` : 'src="data:image/gif;base64,R0lGODlhAQABAAAAACw="'}>`; };
+
+/* ---------- الصفحات ---------- */
+const greet = () => { const h = new Date().getHours(); return h < 12 && h > 3 ? 'صباح الخير' : 'مساء الخير'; };
+const star = () => { const a = S.programs; return a.find(p => p.day === S.today) || a.find(p => p.open) || a.filter(p => !p.old && p.day).at(-1) || a.find(p => !p.old) || a[0]; };
+const put = (id, h) => { const e = $(id); if (e.dataset.h === h) return false; const y = e.scrollTop; e.innerHTML = h; e.dataset.h = h; e.scrollTop = y; return true; };
+let shown = false;
+function home() {
+  const p = star(), top = `<div class="row">${logo}<span class="grow"></span>${themeBtn()}</div><h1>${greet()}</h1>`, mk = can('programs') ? `<button class="act a tap" data-new>${I('plus')}<span>أنشئ برنامجًا جديدًا</span></button>` : '';
+  const foot = `<div><img class="maktab" src="img/maktab.jpg" alt="مكتب قصر تغردايت بالعاصمة"></div>`;
+  if (!p) { put('#p0', `<div class="hero"><div class="hero-t">${top}<p>القصر ينتظر أول برنامج</p></div>${Art.scene({ n: 40, lit: 0, p: .2, h: 250 })}</div><div class="lift">${mk ? `<div class="acts one">${mk}</div>` : '<div class="card"><h3>لا برامج بعد</h3></div>'}${foot}</div>`); return; }
+  const td = [], t = (ic, a, b, go) => td.push(`<button class="todo" ${go}><i>${I(ic)}</i><span class="grow">${esc(a)}<br><small>${esc(b)}</small></span>${I('go')}</button>`);
+  S.programs.filter(x => !x.old).forEach(x => {
+    const go = `data-open="${x.id}"`;
+    if (x.miss) t('tel', who(x.miss) + '، ورقم الأب ناقص', x.name, go);
+    if (x.cap && x.n >= x.cap && x.open) t('note', 'اكتملت الأماكن والتسجيل ما زال مفتوحًا', x.name, go);
+    if (x.wait) t('users', x.wait + ' في قائمة الانتظار', x.name, go);
+    if (x.soon) t('cal', `${x.name} لم يُفتح بعد`, 'يُفتح تلقائيًا ' + when(x.opens), go);
+    else if (!x.day) t('cal', `${x.name} بلا تاريخ`, 'أضف التاريخ والمكان', go);
+  });
+  (S.users || []).filter(u => u.active && !u.ready).forEach(u => t('key', `${u.name} لم يختر رمزه بعد`, 'أرسل إليه رابط الدخول', `data-user="${u.id}"`));
+  const nw = p.n > 2 && p.n < 11 ? 'نوافذ أضاءت' : 'نافذة أضاءت', money = p.cash != null;
+  const ch = put('#p0', `<div class="hero"><div class="hero-t">${top}<p><b class="num" data-r="reg">0</b>${nw} في ${esc(p.name)}${p.cap ? `، بقيت ${left(p)}` : ''}</p></div>${Art.scene({ n: wins(p), lit: Math.min(p.n, wins(p)) / wins(p) * Math.min(110, Math.max(6, wins(p))), p: p.cap ? Math.min(1, p.n / p.cap) : .62, cls: shown ? '' : 'off', h: 250 })}</div>
+  <div class="lift"><div class="acts ${mk ? '' : 'no-a'}">${mk}<button class="act b tap" data-open="${p.id}">${can('attendance') ? 'سجّل الحضور' : 'افتح القائمة'}</button><button class="act c tap" data-link="${p.id}">رابط البرنامج</button></div>
+  <div class="card fig ${money ? '' : 'f2'}"><div><b class="num" data-r="reg2">0</b><small>مسجّل</small></div><div><b class="num" data-r="here">0</b><small>حاضر</small></div>${money ? '<div><b class="num" data-r="cash">0</b><small>دج مستلمة</small></div>' : ''}</div>
+  <div class="card"><h2>يحتاج نظرك</h2>${td.join('') || `<div class="todo"><i class="g">${I('ok')}</i><span class="grow">كل شيء على ما يرام</span></div>`}</div>${foot}</div>`);
+  const r = (k, v) => roll($(`#p0 [data-r=${k}]`), v); r('reg', p.n); r('reg2', p.n); r('here', p.here); r('cash', p.cash || 0); return ch;
+}
+const badge = p => p.open ? '<span class="st o">التسجيل مفتوح</span>' : p.soon ? '<span class="st w">يُفتح قريبًا</span>' : '<span class="st c">مغلق</span>';
+const pcard = p => `<button class="prg tap ${p.old ? 'old' : ''}" data-open="${p.id}">${pic(p)}<span class="cap"><span class="grow"><h3>${esc(p.name)}</h3><small>${esc(dayOf(p))}</small></span>${p.old ? `<small class="num">${p.n} مسجّل</small>` : badge(p) + `<span class="ring num" style="--v:${p.cap ? p.n / p.cap * 100 : p.n ? 100 : 0}">${p.n}</span>`}</span></button>`;
+function list() {
+  const a = S.programs.filter(p => !p.old), b = S.programs.filter(p => p.old);
+  put('#p1', `<div class="head"><h1 class="grow">البرامج</h1>${can('programs') ? `<button class="btn sun sm" data-new>${I('plus')}برنامج جديد</button>` : ''}</div><div class="plist">${a.map(pcard).join('') || '<div class="card"><h3>لا برامج قادمة</h3><small>أنشئ برنامجًا جديدًا ليظهر هنا</small></div>'}${b.length ? '<h2>انتهت</h2>' + b.map(pcard).join('') : ''}</div>`);
+}
+const roleOf = u => u.admin ? 'كل الصلاحيات' : !u.active ? 'موقوف' : !u.ready ? 'لم يدخل بعد' : PERM.filter(([k]) => u.perms.includes(k)).map(([, t]) => t.split(' ').slice(0, 2).join(' ')).join('، ') || 'بلا صلاحيات';
+function people() {
+  if (!S.users) return;
+  put('#p2', `<div class="head"><h1 class="grow">المستخدمون</h1></div><div class="plist">${S.users.map(u => `<button class="card row tap ${u.active ? '' : 'dim'}" data-user="${u.id}" style="width:100%"><span class="av" style="--c:${hue(u.id)}">${esc(u.name.replace(/^ال/, '')[0])}</span><span class="grow"><h3>${esc(u.name)}</h3><small>${esc(roleOf(u))}</small></span>${u.id === S.me.id ? '<span class="st o">أنت</span>' : I('go')}</button>`).join('')}
+  <button class="btn sun" data-adduser>${I('plus')}أضف مستخدمًا</button><p class="nota">تكتب اسمه وتختار صلاحياته، ثم ترسل إليه رابطًا يعمل مرة واحدة. هو يختار رمزه بنفسه، ولا يراه أحد غيره.</p></div>`);
+}
+function prefs() {
+  put('#p3', `<div class="head"><h1 class="grow">الإعدادات</h1></div><div class="plist"><div class="card gap"><h2>المظهر</h2><div class="seg" style="--n:3;--k:${['light', 'dark', 'auto'].indexOf(mode)}">${[['light', 'نهار'], ['dark', 'ليل'], ['auto', 'تلقائي']].map(([k, t]) => `<button data-mode="${k}" aria-pressed="${mode === k}">${t}</button>`).join('')}</div></div>
+  <div class="card"><h2>${esc(S.me.name)}</h2><button class="opt" data-code><span class="grow">غيّر رمزي</span>${I('go')}</button></div>
+  ${S.me.admin ? `<div class="card"><h2>نصوص الفورم</h2>${S.texts.map(t => `<button class="opt" data-tx="${esc(t.id)}"><span class="grow"><small>${esc(t.hint)}</small><br>${esc(t.v)}</span>${I('go')}</button>`).join('')}</div>` : ''}<button class="btn ln" data-out>${I('out')}خروج</button></div>`);
+}
+const render = () => { home(); list(); people(); prefs(); };
+const setProgram = p => { const i = S.programs.findIndex(x => x.id === p.id); if (i < 0) S.programs.unshift(p); else Object.assign(S.programs[i], p); return prg(p.id); };
+let last = 0;
+async function refresh() { const j = await API.org('boot'); last = Date.now(); Object.assign(S, j); API.set('tzBoot', JSON.stringify(j)); tabs(); if (!layers.length) render(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me && API.has() && Date.now() - last > 20000) refresh().catch(() => { }); });
+
+/* ---------- شريط التبويب يتبع الإصبع ---------- */
+const TB = [['الرئيسية', 'home'], ['البرامج', 'cal'], ['المستخدمون', 'users'], ['الإعدادات', 'set']], pager = $('#pager'); let cur = 0, tabKey = '';
+function tabs() {
+  const key = String(S.me.admin); if (key === tabKey) return; tabKey = key; const show = TB.map((_, i) => i).filter(i => i !== 2 || S.me.admin);
+  $('#p2').hidden = !S.me.admin; $('#tabs').style.setProperty('--tn', show.length); $$('#tabs button').forEach(b => b.remove());
+  $('#tabs').insertAdjacentHTML('beforeend', show.map((i, k) => `<button role="tab" aria-selected="${k === cur}" data-tab="${k}">${I(TB[i][1])}<span>${TB[i][0]}</span></button>`).join(''));
+}
+const follow = () => { const x = Math.abs(pager.scrollLeft) / pager.clientWidth, k = Math.round(x), st = 1 + Math.min(.28, Math.abs(x - k) * .6); $('#blob').style.transform = `translateX(${-x * 100}%) scaleX(${st})`; if (k !== cur) { cur = k; buzz(5); $$('#tabs button').forEach((b, i) => b.setAttribute('aria-selected', i === k)); $('#tabs').classList.remove('hide'); } };
+pager.addEventListener('scroll', () => requestAnimationFrame(follow), { passive: true });
+const goTab = (k, now) => pager.scrollTo({ left: -k * pager.clientWidth, behavior: calm || now ? 'auto' : 'smooth' });
+new ResizeObserver(() => { pager.scrollLeft = -cur * pager.clientWidth; }).observe(pager);
+$$('.pane').forEach(p => { let y0 = 0; p.addEventListener('scroll', () => { const y = p.scrollTop, s = p.id === 'p0' && $('.scene', p); if (s) s.style.transform = `translateY(${Math.min(y, 400) * .35}px)`; if (Math.abs(y - y0) > 12) { $('#tabs').classList.toggle('hide', y > y0 && y > 90 && y < p.scrollHeight - p.clientHeight - 40); y0 = y; } }, { passive: true }); });
+
+/* ---------- تفاصيل البرنامج والحضور ---------- */
+function detail(p, from) {
+  const L = document.createElement('div'); L.className = 'layer'; L.id = 'detail'; let filt = 0, q = '', regs = null, dead = false, pend = 0; const att = can('attendance'), mny = can('money');
+  const D = s => $(s, L), F = [['الكل', () => true], ['لم يصل بعد', r => !r.here && r.state !== 'انتظار'], ['حاضر', r => r.here], ['انتظار', r => r.state === 'انتظار'], ['رقم الأب ناقص', r => r.miss]];
+  L.innerHTML = `<div class="bar"><button class="ib tap" data-x aria-label="رجوع">${I('back')}</button><h3 data-nm></h3><span class="row" style="gap:8px"><button class="ib tap" data-share aria-label="رابط البرنامج">${I('link')}</button>${can('programs') ? `<button class="ib tap" data-edit aria-label="تعديل البرنامج">${I('pen')}</button>` : ''}</span></div><div class="dsc"><div class="dh"></div><div class="lift"><div><h1 data-nm></h1><small data-inf></small></div>
+  <div class="card row"><div class="grow"><h3 data-ot></h3><small data-os></small></div>${can('programs') ? '<button class="sw" role="switch" data-sw aria-label="فتح التسجيل"></button>' : ''}</div>
+  <div class="card fig ${p.cash == null ? 'f2' : ''}"><div><b class="num" data-n="here">0</b><small data-of></small></div>${p.cash == null ? '' : '<div><b class="num" data-n="cash">0</b><small>دج مستلمة</small></div>'}<div><b class="num" data-n="left">0</b><small data-lf></small></div></div>
+  <label class="srch">${I('find')}<input class="in" id="q" placeholder="اكتب اسم الطفل أو رقم الولي" autocomplete="off" enterkeyhint="search"></label><div class="hs" data-fs></div>
+  ${att ? '<small>اسحب الاسم إلى اليسار لتسجيل الحضور، وإلى اليمين للاتصال بالولي</small>' : ''}<div class="gap" data-list style="gap:9px">${'<div class="kid sk"></div>'.repeat(5)}</div></div></div>${att ? `<div class="foot"><button class="btn" data-walk>${I('plus')}أضف طفلًا بعين المكان</button></div>` : ''}`;
+  const stat = () => {
+    if (regs) { p.n = regs.filter(r => r.state === 'مسجل').length; p.wait = regs.length - p.n; p.here = regs.filter(r => r.here && r.state === 'مسجل').length; p.miss = regs.filter(r => r.miss).length; if (p.cash != null) p.cash = regs.reduce((s, r) => s + (r.got || 0), 0); }
+    roll(D('[data-n=here]'), p.here); roll(D('[data-n=cash]'), p.cash || 0); roll(D('[data-n=left]'), p.cap ? left(p) : p.n); D('[data-of]').textContent = 'حاضر من ' + p.n; D('[data-lf]').textContent = p.cap ? 'مكان باقٍ' : 'مسجّل';
+  };
+  const facts = () => {
+    $$('[data-nm]', L).forEach(e => e.textContent = p.name); D('[data-inf]').textContent = [dayOf(p), p.time, p.place, ages(p), p.g !== 'الكل' && p.g].filter(Boolean).join('، ');
+    D('[data-ot]').textContent = p.open ? 'التسجيل مفتوح للأولياء' : p.soon ? 'التسجيل يُفتح تلقائيًا' : 'التسجيل مغلق'; D('[data-os]').textContent = p.open ? (p.closes ? 'يُغلق ' + when(p.closes) : 'أغلقه متى اكتملت الأماكن') : p.soon ? when(p.opens) : 'الإضافة بعين المكان تبقى ممكنة'; const w = D('[data-sw]'); if (w) w.setAttribute('aria-checked', !!p.open);
+    const h = D('.dh'), k = p.img ? p.img + '' : p.art; if (h.dataset.k !== k) { h.dataset.k = k; h.innerHTML = pic(p); }
+  };
+  const chips = () => { const v = F.map((f, i) => [f, i]).filter(([f, i]) => i < 3 || regs && regs.some(f[1])); if (!v.some(x => x[1] === filt)) filt = 0; const h = v.map(([f, i]) => `<button class="chip" data-fl="${i}" aria-pressed="${filt === i}">${f[0]}</button>`).join(''); if (D('[data-fs]').innerHTML !== h) D('[data-fs]').innerHTML = h; };
+  const note = r => r.got != null && r.here && !r.arr ? `استلمت ${r.got} دج` : r.arr ? 'تم الترتيب مع الولي' : r.plan ? `معه ${r.plan} دج` : '';
+  const kid = r => { const w = note(r); return `<div class="kid ${r.here ? 'yes' : ''}" data-k="${r.id}"><div class="un"><span>${I(r.here ? 'x' : 'ok')}${r.here ? 'إلغاء' : 'حاضر'}</span><span>${I('tel')}اتصال</span></div><div class="fr"><span class="av" style="--c:${hue(r.child)}">${esc(r.name[0])}</span><div class="grow" data-card role="button" tabindex="0"><h3>${esc(r.name)} ${esc(r.fam)}</h3><small>${yrs(r.age)}${w ? '، ' + w : ''}${r.miss ? ' <span class="st w">رقم الأب ناقص</span>' : ''}${r.state === 'انتظار' ? ' <span class="st w">انتظار</span>' : ''}</small></div>${att ? `<button class="ck" data-ck aria-label="حاضر">${I('ok')}</button>` : ''}</div></div>`; };
+  const draw = () => { if (!regs) return; chips(); const nq = norm(q), dq = digits(q), a = regs.filter(r => F[filt][1](r) && (!q || norm(r.name + r.fam).includes(nq) || dq.length > 2 && (r.tel || '').includes(dq))); D('[data-list]').innerHTML = a.map(kid).join('') || `<div class="card" style="text-align:center"><h3>${regs.length ? 'لا أحد في هذه القائمة' : 'لا تسجيلات بعد'}</h3><small>${regs.length ? 'غيّر البحث أو التصفية' : 'كل من يُسجَّل يظهر هنا'}</small></div>`; };
+  const swap = r => { const i = regs.findIndex(x => x.id === r.id); if (r.state === 'ملغى') { if (i >= 0) regs.splice(i, 1); } else if (i < 0) regs.unshift(r); else regs[i] = r; };
+  const load = async first => { try { const j = await API.org('program', { id: p.id }); if (dead || pend || sw) return; const s = JSON.stringify(j.regs); regs = j.regs; Object.assign(p, j.program); facts(); stat(); if (s !== L.dataset.s) { L.dataset.s = s; draw(); } } catch (e) { if (first) { oops(e); D('[data-list]').innerHTML = `<div class="card gap" style="text-align:center"><h3>لم تصل القائمة</h3><button class="btn ln" data-again>أعد المحاولة</button></div>`; } } };
+  const poll = setInterval(() => { if (!document.hidden && !pend && L.isConnected) load(); }, 12000);
+  const paint1 = r => { const o = $(`[data-k="${r.id}"]`, L); if (o) o.outerHTML = kid(r); stat(); };
+  // يظهر التغيير فورًا، ويرجع كما كان إن لم يُحفظ
+  const send = async (r, d, args, now) => { const old = { ...r }; Object.assign(r, now); paint1(r); pend++; try { const j = await API.org(d, { id: r.id, ...args }); if (j.reg.state !== r.state) { swap(j.reg); draw(); } else { Object.assign(r, j.reg); swap(r); if ('miss' in (now || {})) draw(); else paint1(r); } stat(); return true; } catch (e) { Object.assign(r, old); paint1(r); oops(e); } finally { pend--; } };
+  const flip = r => { if (!att) return; const h = !r.here, o = $(`[data-k="${r.id}"]`, L); buzz(h ? [10, 30, 14] : 8); if (h && r.plan && r.got == null && !r.arr) toast(`${r.name} حاضر، معه ${r.plan} دج`); const old = r.here; r.here = h; o.classList.toggle('yes', h); $('.un span', o).innerHTML = I(h ? 'x' : 'ok') + (h ? 'إلغاء' : 'حاضر'); stat(); pend++; API.org('attend', { id: r.id, here: h }).then(j => { Object.assign(r, j.reg, { here: r.here }); }).catch(e => { r.here = old; paint1(r); oops(e); }).finally(() => { pend--; stat(); }); };
+  const call = r => sheet(`<h2>ولي ${esc(r.name)}</h2><p class="big ltr" style="font-size:1.7rem;text-align:right">${esc(tel(r.tel))}</p><div class="two"><a class="btn" href="tel:${esc(r.tel)}">${I('tel')}اتصل</a><a class="btn ln" target="_blank" rel="noopener" href="https://wa.me/213${esc(String(r.tel).replace(/^0/, ''))}">${I('wa')}واتساب</a></div>`);
+  const card = r => {
+    const pay = !mny ? (r.arr ? '<p class="dua">تم الترتيب مع الولي. لا تطلب من الطفل شيئًا.</p>' : '') : r.arr && r.got == null ? '<p class="dua">تم الترتيب مع الولي. لا تطلب من الطفل شيئًا.</p>' : `<div><span class="lb">${r.got != null ? `استلمه ${esc(r.by || 'منظم')}، صحّحه إن لزم` : 'كم استلمت؟' + (r.plan ? ` قال الولي إنه سيرسل ${r.plan} دج` : '')}</span><div class="stp"><button class="ib fl tap" data-d="100">+</button><input class="in num" id="amt" inputmode="numeric" value="${r.got ?? r.plan ?? p.fee ?? 0}"><button class="ib fl tap" data-d="-100">−</button></div></div><button class="btn sun" data-get>${r.got != null ? 'احفظ المبلغ' : 'استلمت المبلغ'}</button>`;
+    const s = sheet(`<div class="row"><span class="av" style="--c:${hue(r.child)}">${esc(r.name[0])}</span><div class="grow"><h2>${esc(r.name)} ${esc(r.fam)}</h2><small>${yrs(r.age)}، الولي <span class="ltr">${esc(tel(r.tel))}</span>${r.spot ? '، سُجّل بعين المكان' : ''}${r.ex === 'نعم' ? '، معفى' : ''}</small></div></div>
+    ${r.miss && att ? `<div class="two" style="grid-template-columns:1fr auto"><input class="in num" id="ftl" inputmode="tel" placeholder="رقم هاتف الأب"><button class="btn sm" data-ftl style="min-height:54px">احفظ</button></div>` : ''}${pay}${r.state === 'انتظار' && att ? '<button class="btn" data-in>أدخله، توفّر مكان</button>' : ''}<div class="two"><button class="btn ln sm" style="width:100%" data-call>${I('tel')}اتصال</button>${att ? `<button class="btn ln sm" style="width:100%" data-h>${r.here ? 'ألغِ الحضور' : 'سجّله حاضرًا'}</button>` : ''}</div>${att ? '<button class="lnk" data-cn style="text-align:center">ألغِ تسجيله في هذا البرنامج</button>' : ''}`);
+    s.el.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.d) { const a = s.$('#amt'); a.value = Math.max(0, (+digits(a.value) || 0) + +d.d); buzz(5); }
+      if ('get' in d) { const v = +digits(s.$('#amt').value) || 0; s.close(); buzz([10, 30, 14]); send(r, 'receive', { amount: v }, { got: v, here: true, arr: false }).then(k => k && toast(`استلمت ${v} دج من ${r.name}`)); }
+      if ('ftl' in d) { const v = digits(s.$('#ftl').value); if (v.length < 9) return toast('رقم الهاتف غير صحيح'); s.close(); send(r, 'father_tel', { tel: v }, { miss: false }).then(k => k && toast('حُفظ رقم الأب')); }
+      if ('in' in d) { s.close(); send(r, 'state', { state: 'مسجل' }).then(k => k && toast(`دخل ${r.name} من الانتظار`)); }
+      if ('cn' in d) { if (!d.sure) { d.sure = 1; b.textContent = 'اضغط مرة أخرى لتأكيد الإلغاء'; b.style.color = 'var(--wine)'; return buzz(12); } s.close(); send(r, 'state', { state: 'ملغى' }).then(k => k && toast(`أُلغي تسجيل ${r.name}`)); }
+      if ('h' in d) { s.close(); flip(r); } if ('call' in d) { s.close(); setTimeout(() => call(r), 250); }
+    };
+  };
+  const by = e => regs.find(r => r.id === e.closest('.kid').dataset.k);
+  let sw = null, moved = false; const ls = D('[data-list]'); // السحب
+  ls.addEventListener('pointerdown', e => { const k = e.target.closest('.kid:not(.sk)'); moved = false; if (k && att && app.getBoundingClientRect().right - e.clientX > 26) sw = { k, f: $('.fr', k), x: e.clientX, y: e.clientY, d: 0, on: false, id: e.pointerId }; });
+  ls.addEventListener('pointermove', e => { if (!sw) return; const d = e.clientX - sw.x; if (!sw.on) { if (Math.abs(e.clientY - sw.y) > 12) return sw = null; if (Math.abs(d) < 9) return; sw.on = moved = true; try { ls.setPointerCapture(sw.id); } catch { } sw.k.classList.remove('go'); } const m = Math.abs(d), v = m > 110 ? 110 + (m - 110) * .3 : m; sw.d = Math.sign(d) * v; sw.f.style.transform = `translateX(${sw.d}px)`; sw.k.classList.toggle('call', d > 0); const arm = m > 84; if (arm !== sw.arm) { sw.arm = arm; if (arm) buzz(12); } });
+  const end = () => { if (!sw) return; const { k, f, d, on } = sw; sw = null; if (!on) return; k.classList.add('go'); f.style.transform = ''; if (d < -84) flip(by(k)); else if (d > 84) call(by(k)); };
+  ls.addEventListener('pointerup', end); ls.addEventListener('pointercancel', end);
+  ls.onclick = e => { if (e.target.closest('[data-again]')) return load(true); if (moved) return moved = false; const k = e.target.closest('.kid:not(.sk)'); if (!k) return; const r = by(k); if (e.target.closest('[data-ck]')) flip(r); else if (e.target.closest('[data-card]')) card(r); };
+  D('#q').oninput = e => { q = e.target.value.trim(); draw(); };
+  const close = swiped => { if (!popL(close)) return; dead = true; clearInterval(poll); const back = () => { L.remove(); render(); }; const c = () => $(`#p1 [data-open="${p.id}"]`); if (swiped === true || cur !== 1) { if (swiped !== true && !calm) { L.animate([{ transform: 'none' }, { transform: 'translateX(-105%)' }], { duration: 320, easing: 'cubic-bezier(.4,0,.7,.4)' }).onfinish = back; } else back(); } else morph(D('.dh'), back, c); };
+  L.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('x' in d) close();
+    if ('sw' in d) busy(b, async () => { const on = !p.open; b.setAttribute('aria-checked', on); buzz(12); try { Object.assign(p, (await API.org('status', { id: p.id, status: on ? 'مفتوح' : 'مغلق' })).program); toast(p.open ? 'فُتح التسجيل' : on ? 'تاريخ البرنامج فات، عدّله أولًا' : 'أُغلق التسجيل'); } finally { facts(); } });
+    if (d.fl) { filt = +d.fl; press(b, $$('.chip', L)); draw(); } if ('share' in d) shareSheet(p); if ('edit' in d) create(p, facts); if ('walk' in d) walk(p, a => { a.forEach(swap); draw(); stat(); });
+  });
+  facts(); chips(); const add = () => { app.append(L); pushL(close); };
+  if (from && cur === 1) morph(from, add, () => D('.dh')); else { add(); calm || L.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,.9,.24,1)' }); }
+  setTimeout(() => load(true), calm ? 0 : 260); setTimeout(stat, 250); const sc = D('.dsc'); sc.addEventListener('scroll', () => { D('.bar').classList.toggle('sc', sc.scrollTop > 250); D('.dh').firstElementChild.style.transform = `translateY(${sc.scrollTop * .4}px) scale(${1 + Math.max(0, -sc.scrollTop) / 300})`; }, { passive: true }); edgeBack(L, close);
+}
+let names = null; // قائمة الألقاب
+function walk(p, done) {
+  const s = sheet(`<h2>إضافة بعين المكان</h2><label class="f"><span>رقم هاتف الولي</span><input class="in num" id="wt" inputmode="tel" placeholder="05 / 06 / 07" autocomplete="off"></label><div data-w class="gap"></div>`), W = s.$('[data-w]'), pick = new Set; let fam = null, seen = '', g = p.g === 'ذكور' ? 'ذكر' : p.g === 'إناث' ? 'أنثى' : '';
+  const v = () => digits(s.$('#wt').value), btn = () => { const b = s.$('[data-go]'); if (b) { b.disabled = !pick.size; b.textContent = pick.size > 1 ? `سجّل ${pick.size} حاضرين` : 'سجّله حاضرًا'; } };
+  const form = () => {
+    W.innerHTML = `<p>${fam ? `طفل جديد في أسرة ${esc(fam.name)}` : 'رقم جديد علينا، أهلًا بهم. أربع خانات فقط.'}</p>${fam ? '' : `<div><label class="f"><span>لقب العائلة</span><input class="in" id="ws" autocomplete="off"></label><div class="hs" data-sg></div></div><label class="f"><span>اسم الأب</span><input class="in" id="wf" autocomplete="off"></label>`}<div class="two" style="grid-template-columns:1.6fr 1fr"><label class="f"><span>اسم الطفل</span><input class="in" id="wn" autocomplete="off"></label><label class="f"><span>عمره</span><input class="in num" id="wa" inputmode="numeric" maxlength="2" style="text-align:center"></label></div><div class="two g3" style="grid-template-columns:1fr 1fr">${['ذكر', 'أنثى'].map(x => `<button data-gn="${x}" aria-pressed="${g === x}">${x}</button>`).join('')}</div><button class="btn" data-sv>سجّله حاضرًا</button>`;
+    if (!fam) { names || API.org('lists').then(j => names = j.surnames || []).catch(() => { }); s.$('#ws').oninput = e => { const n = norm(e.target.value); s.$('[data-sg]').innerHTML = n.length < 2 ? '' : [...new Set((names || []).filter(x => norm(x[0]).includes(n)).sort((a, b) => norm(b[0]).startsWith(n) - norm(a[0]).startsWith(n)).map(x => x[0]))].slice(0, 8).map(x => `<button class="chip" data-sn="${esc(x)}">${esc(x)}</button>`).join(''); }; }
+    setTimeout(() => s.$(fam ? '#wn' : '#ws')?.focus({ preventScroll: true }), 60);
+  };
+  const look = async () => {
+    const t = v(); if (!/^0[1-9]\d{7,8}$/.test(t) || t.length < (/^0[567]/.test(t) ? 10 : 9)) { seen = ''; W.innerHTML = ''; pick.clear(); return; } if (t === seen) return; seen = t; pick.clear(); W.innerHTML = '<div class="kid sk"></div><div class="kid sk"></div>';
+    try { const j = await API.org('family', { tel: t, program: p.id }); if (seen !== t) return; fam = j.found ? j : null; buzz(8); if (!fam) return form(); W.innerHTML = `<p>أسرة ${esc(j.name)}. من حضر؟</p>${j.kids.map(k => `<button class="ch" data-kid="${k.id}" aria-pressed="false" ${k.in ? 'disabled' : ''}><span class="av" style="--c:${hue(k.id)}">${esc(k.name[0])}</span><span class="grow"><h3>${esc(k.name)} ${esc(k.fam)}</h3><small>${yrs(k.age)}${k.in ? '، حاضر' : k.in === false ? '، مسجّل ولم يُؤكَّد حضوره' : ''}</small></span><span class="ck">${I('ok')}</span></button>`).join('')}<button class="btn" data-go disabled>سجّله حاضرًا</button><button class="btn ln" data-nw>${I('plus')}طفل آخر</button>`; }
+    catch (e) { oops(e); seen = ''; W.innerHTML = `<button class="btn ln" data-re>أعد المحاولة</button>`; }
+  };
+  const ok = j => { buzz([10, 30, 14]); s.close(); done(j.regs); toast(j.regs.length > 1 ? `سُجّل ${j.regs.length} حاضرين` : `${j.regs[0].name} حاضر`); };
+  s.$('#wt').oninput = look;
+  s.el.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.kid) { pick.has(d.kid) ? pick.delete(d.kid) : pick.add(d.kid); b.setAttribute('aria-pressed', pick.has(d.kid)); buzz(8); btn(); }
+    if ('nw' in d) form(); if ('re' in d) look(); if (d.gn) { g = d.gn; press(b, s.$$('[data-gn]')); } if (d.sn) { s.$('#ws').value = d.sn; s.$('[data-sg]').innerHTML = ''; s.$('#wf').focus({ preventScroll: true }); }
+    if ('go' in d) busy(b, async () => ok(await API.org('walkin', { program: p.id, kids: [...pick] })));
+    if ('sv' in d) busy(b, async () => ok(await API.org('walknew', { program: p.id, tel: v(), surname: s.$('#ws')?.value, father: s.$('#wf')?.value, name: s.$('#wn').value, age: +digits(s.$('#wa').value) || null, gender: g })));
+  };
+  setTimeout(() => s.$('#wt').focus({ preventScroll: true }), calm ? 0 : 450);
+}
+
+/* ---------- إنشاء برنامج أو تعديله ---------- */
+const shrink = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), i = new Image; i.onload = () => { let m = 1280, q = .84, r; do { const k = Math.min(1, m / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); r = c.toDataURL('image/jpeg', q); m *= .85; q -= .05; } while (r.length > 600000 && m > 400); URL.revokeObjectURL(u); ok(r); }; i.onerror = () => { URL.revokeObjectURL(u); no(Error('لم تُفتح هذه الصورة، جرّب غيرها')); }; i.src = u; });
+function create(ed, after) {
+  const n = ed ? { ...ed, a: ed.a ?? 3, b: ed.b ?? 18, q: [...ed.q] } : { name: '', day: '', time: '09:00', place: '', desc: '', note: '', a: 6, b: 13, g: 'الكل', cap: 40, fee: 300, art: 'kite', q: [0], status: 'مفتوح', opens: null, closes: null, img: null }, L = document.createElement('div'); L.className = 'layer'; let k = 0, img, dirty = false;
+  const QS = ['هل يستطيع طفلك الجري والقفز؟', 'هل هناك شيء تحب أن يعرفه المنظمون للعناية بطفلك؟', 'هل تحب أن تساعدنا في هذا البرنامج؟'], WH = ['مفتوح', 'تلقائي', 'مغلق'], FE = [0, 200, 300, 500];
+  L.innerHTML = `<div class="mk"><div class="mk-top"><span data-sc></span><div class="mini" data-mini></div><div class="tx"><h3 data-t></h3><small data-s></small></div></div><div class="bar"><button class="ib tap" data-x aria-label="إغلاق">${I('x')}</button></div><div class="dots">${'<i></i>'.repeat(4)}</div><div class="steps" tabindex="-1">
+  <section><h1>كيف يبدو الإعلان؟</h1><label class="f"><span>اسم البرنامج</span><input class="in" id="nn" maxlength="60" value="${esc(n.name)}" placeholder="مثال: رحلة الربيع" autocomplete="off"></label><label class="up"><input type="file" id="nf" accept="image/*">${I('img')}<span class="grow">ارفع صورة الإعلان<br><small>من هاتفك، بأي مقاس</small></span></label><div><span class="lb">أو اختر رسمًا جاهزًا</span><div class="arts">${['kite', 'tent', 'fire', 'moon'].map(x => `<button data-art="${x}" aria-pressed="${!n.img && x === n.art}" aria-label="رسم">${Art.poster(x)}</button>`).join('')}</div></div></section>
+  <section><h1>متى وأين؟</h1><div class="two"><label class="f"><span>التاريخ</span><input class="in" type="date" id="nd" value="${n.day || ''}"></label><label class="f"><span>الساعة</span><input class="in" type="time" id="nh" value="${n.time || ''}"></label></div><label class="f"><span>المكان</span><input class="in" id="np" value="${esc(n.place)}" placeholder="مثال: مركب البيان" autocomplete="off"></label><label class="f"><span>كلمة للأولياء (اختياري)</span><textarea class="in" id="nx" placeholder="ماذا سيفعل الأطفال؟ وماذا يحضرون معهم؟">${esc(n.desc)}</textarea></label></section>
+  <section><h1>من سيشارك؟</h1><div><div class="row"><span class="lb grow">السن</span><b class="big" data-age></b></div><div class="rng"><i></i><input type="range" min="3" max="18" value="${n.a}" id="ra" aria-label="السن من"><input type="range" min="3" max="18" value="${n.b}" id="rb" aria-label="السن إلى"></div></div><div class="g3">${['ذكور', 'إناث', 'الكل'].map(g => `<button data-g="${g}" aria-pressed="${g === n.g}">${g}</button>`).join('')}</div><div><span class="lb">عدد الأماكن. كل مكان نافذة في القصر</span><div class="stp"><button class="ib fl tap" data-c="5">+</button><input class="in num" id="nc" inputmode="numeric" value="${n.cap ?? ''}" placeholder="بلا حد"><button class="ib fl tap" data-c="-5">−</button></div></div><label class="f"><span>لمن البرنامج؟ اتركها فارغة للنص المعتاد</span><textarea class="in" id="nt" placeholder="${esc(T('audience_note'))}">${esc(n.note)}</textarea></label></section>
+  <section><h1>المساهمة والأسئلة</h1><div><span class="lb">المساهمة الرمزية للطفل</span><div class="hs">${FE.map(f => `<button class="chip" data-fee="${f}" aria-pressed="${f === n.fee}">${f ? f + ' دج' : 'مجاني'}</button>`).join('')}<input class="in chip-in num" id="fx" inputmode="numeric" placeholder="مبلغ آخر" value="${FE.includes(n.fee) ? '' : n.fee}"></div></div><div class="card"><h3>أسئلة هذا البرنامج</h3>${QS.map((t, i) => `<div class="opt"><span class="grow">${t}</span><button class="sw" role="switch" data-q="${i}" aria-label="${t}" aria-checked="${n.q.includes(i)}"></button></div>`).join('')}</div><div class="gap"><div><span class="lb">متى يُفتح التسجيل؟</span><div class="seg" style="--n:3;--k:${WH.indexOf(n.status)}">${['الآن', 'بتاريخ', 'لاحقًا'].map((t, i) => `<button data-wh="${i}" aria-pressed="${WH[i] === n.status}">${t}</button>`).join('')}</div></div><label class="f" data-op><span>يُفتح في</span><input class="in" type="datetime-local" id="no" value="${n.opens ? n.opens.slice(0, 16) : ''}"></label><label class="f" data-cl><span>يُغلق في (اختياري)</span><input class="in" type="datetime-local" id="ne" value="${n.closes ? n.closes.slice(0, 16) : ''}"></label></div></section></div></div><div class="foot"><button class="btn" data-next></button></div>`;
+  const D = s => $(s, L), st = D('.steps');
+  const sc = () => { D('[data-sc]').innerHTML = Art.scene({ n: n.cap || 60, lit: Math.min(n.cap || 60, 110) * .12, p: .35 + k * .2, h: 250, sx: 96 }); };
+  const agt = () => n.a <= 3 && n.b >= 18 ? 'كل الأعمار' : `من ${n.a} إلى ${n.b}${n.b >= 18 ? '+' : ''}`;
+  const show = () => { D('[data-t]').textContent = n.name || 'اسم البرنامج'; D('[data-s]').textContent = `${agt()}، ${n.cap ? n.cap + ' مكانًا' : 'بلا حد للأماكن'}`; D('[data-age]').textContent = agt(); const i = D('.rng i'); i.style.left = (n.a - 3) / 15 * 100 + '%'; i.style.right = (18 - n.b) / 15 * 100 + '%'; D('[data-op]').hidden = n.status !== 'تلقائي'; D('[data-cl]').hidden = n.status === 'مغلق'; };
+  const mini = () => { D('[data-mini]').innerHTML = pic(n); }, dot = () => { $$('.dots i', L).forEach((d, i) => d.classList.toggle('on', i === k)); D('.mk-top').classList.toggle('town', k === 2); D('[data-next]').textContent = k < 3 ? 'التالي' : ed ? 'احفظ التعديل' : 'انشر البرنامج'; const s = D('.sun'); if (s) s.style.setProperty('--sy', 150 - (.35 + k * .2) * 92 + 'px'); };
+  const step = i => st.scrollTo({ left: -i * st.clientWidth, behavior: calm ? 'auto' : 'smooth' });
+  st.addEventListener('scroll', () => { const j = Math.round(Math.abs(st.scrollLeft) / st.clientWidth); if (j !== k) { k = j; dot(); buzz(5); } }, { passive: true });
+  const bye = () => { if (!popL(close)) return; if (calm) return L.remove(); L.animate([{ transform: 'none' }, { transform: 'translateY(105%)' }], { duration: 340, easing: 'cubic-bezier(.5,0,.8,.4)' }).onfinish = () => L.remove(); };
+  let asked = false; const close = () => { if (dirty && !asked) { asked = true; if (popping) { history.pushState({ l: 1 }, ''); } setTimeout(() => asked = false, 3500); buzz([20, 40, 20]); return toast('لم تحفظ بعد. اضغط مرة أخرى للخروج'); } bye(); };
+  L.addEventListener('input', e => { dirty = true; const t = e.target, v = t.value; ({ nn: () => n.name = v, nd: () => n.day = v, nh: () => n.time = v, np: () => n.place = v, nx: () => n.desc = v, nt: () => n.note = v, no: () => n.opens = v || null, ne: () => n.closes = v || null, ra: () => { n.a = Math.min(+v, n.b); t.value = n.a; }, rb: () => { n.b = Math.max(+v, n.a); t.value = n.b; }, nc: () => { n.cap = Math.min(500, +digits(v)) || null; sc(); }, fx: () => { const f = digits(v); n.fee = f ? +f : 300; $$('[data-fee]', L).forEach(b => b.setAttribute('aria-pressed', +b.dataset.fee === n.fee)); } }[t.id] || (() => { }))(); show(); });
+  D('#nf').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { img = n.img = await shrink(f); dirty = true; mini(); $$('[data-art]', L).forEach(b => b.setAttribute('aria-pressed', false)); D('.mini').animate([{ transform: 'scale(.8)' }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.3,1.600,.5,1)' }); } catch (x) { oops(x); } };
+  const save = b => busy(b, async () => {
+    if (!n.name.trim()) { step(0); setTimeout(() => D('#nn').focus({ preventScroll: true }), 450); throw Error('اكتب اسم البرنامج أولًا'); }
+    const o = { id: ed?.id, name: n.name, day: n.day || null, time: n.time || null, place: n.place, desc: n.desc, note: n.note, a: n.a <= 3 ? null : n.a, b: n.b >= 18 ? null : n.b, g: n.g, cap: n.cap, fee: n.fee, art: n.art, q: n.q, status: n.status, opens: n.status === 'تلقائي' ? n.opens : null, closes: n.status === 'مغلق' ? null : n.closes };
+    if (!ed) delete o.id; if (img !== undefined) o.image = img; const p = setProgram((await API.org('save_program', o)).program); if (img) posters.set(p.id + '/' + p.img, img);
+    buzz([10, 40, 20]); bye(); if (ed) { after && after(); toast('حُفظ التعديل'); return; } render(); goTab(1); setTimeout(() => shareSheet(p, true), 650);
+  });
+  L.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('x' in d) return close(); if ('next' in d) return k < 3 ? step(k + 1) : save(b); dirty = true;
+    if (d.art) { n.art = d.art; n.img = null; img = ed && ed.img || img ? null : undefined; press(b, $$('[data-art]', L)); mini(); } if (d.g) { n.g = d.g; press(b, $$('[data-g]', L)); } if (d.c) { n.cap = Math.min(500, Math.max(5, (n.cap || 0) + +d.c)); D('#nc').value = n.cap; sc(); show(); buzz(5); } if (d.fee) { n.fee = +d.fee; D('#fx').value = ''; press(b, $$('[data-fee]', L)); } if (d.q) { const q = +d.q, on = !n.q.includes(q); n.q = on ? [...n.q, q] : n.q.filter(x => x !== q); b.setAttribute('aria-checked', on); buzz(5); } if (d.wh) seg(b, i => { n.status = WH[i]; show(); const o = D(i === 1 ? '[data-op]' : '[data-cl]'); if (!o.hidden) o.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); });
+  });
+  mini(); sc(); show(); dot(); app.append(L); pushL(close); calm || L.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.22,.9,.24,1)' });
+}
+function shareSheet(p, fresh) {
+  const s = sheet(`<h2>${fresh ? `أُنشئ ${esc(p.name)}` : esc(p.name)}</h2><div class="shot">${pic(p)}</div><p class="ltr big" style="text-align:center;word-break:break-all;font-size:1rem">${esc(urlOf(p).replace(/^https?:\/\//, ''))}</p><button class="btn" data-cp>${I('link')}انسخ الرابط</button><button class="btn ln" data-pv>${I('eye')}شاهد الفورم كما سيراه الولي</button><p class="nota">الرابط يعرض الإعلان حاليًا. تسجيل الأولياء منه يعمل عند إضافة الفورم.</p>`);
+  s.$('[data-cp]').onclick = () => copy(p); s.$('[data-pv]').onclick = () => { s.close(); setTimeout(() => parent(p), 60); };
+}
+
+/* ---------- المستخدمون ---------- */
+const linkOf = t => location.origin + location.pathname.replace(/index\.html$/, '') + '#i=' + t;
+function inviteSheet(name, t) { const m = `السلام عليكم ${name}، هذا رابط دخولك إلى تطبيق تزعمي. افتحه واختر رمزك. يعمل مرة واحدة، فلا ترسله إلى أحد:\n${linkOf(t)}`, s = sheet(`<h2>رابط دخول ${esc(name)}</h2><p>أرسله إليه وحده. يفتحه ويختار رمزه، ثم لا يعمل الرابط مرة ثانية. صالح سبعة أيام.</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(m)}">${I('wa')}أرسله في واتساب</a><button class="btn ln" data-cp>${I('link')}انسخ الرابط</button>`); s.$('[data-cp]').onclick = () => copyText(linkOf(t), 'نُسخ الرابط'); }
+function user(id) {
+  const u = S.users.find(x => x.id === id) || { name: '', perms: ['attendance'], active: true }, nw = !id, pr = new Set(u.perms);
+  const s = sheet(`<h2>${nw ? 'مستخدم جديد' : esc(u.name)}</h2>${u.admin ? '<p class="nota">المدير العام يملك كل الصلاحيات، ولا يمكن إيقافه.</p>' : `<label class="f"><span>الاسم واللقب</span><input class="in" id="un" value="${esc(u.name)}" autocomplete="off" maxlength="40"></label>`}<div>${PERM.map(([k, t]) => `<div class="opt"><span class="grow">${t}</span><button class="sw" role="switch" data-pm="${k}" aria-label="${t}" aria-checked="${!!u.admin || pr.has(k)}" ${u.admin ? 'disabled style="opacity:.6"' : ''}></button></div>`).join('')}</div>${u.admin ? '' : `<button class="btn" data-sv>${nw ? 'أضفه وأنشئ رابط دخوله' : 'احفظ'}</button>`}${nw || u.admin ? '' : `<div class="two"><button class="btn ln sm" style="width:100%" data-rs>${u.ready ? 'رمز جديد' : 'رابط الدخول'}</button><button class="btn ln sm" style="width:100%" data-ac>${u.active ? 'أوقفه' : 'أعده'}</button></div>`}`);
+  s.el.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.pm) { pr.has(d.pm) ? pr.delete(d.pm) : pr.add(d.pm); b.setAttribute('aria-checked', pr.has(d.pm)); buzz(5); }
+    const end = async t => { s.close(); await refresh(); people(); if (t) toast(t); };
+    if ('sv' in d) busy(b, async () => { const v = s.$('#un').value.trim(), j = await API.org('save_user', { ...(id && { id }), name: v, perms: [...pr] }); await end(nw ? '' : 'حُفظت الصلاحيات'); if (j.invite) setTimeout(() => inviteSheet(v, j.invite), 300); });
+    if ('rs' in d) { if (u.ready && !d.sure) { d.sure = 1; b.textContent = 'تأكيد: رمزه الحالي سيتوقف'; return; } busy(b, async () => { const j = await API.org('reset_user', { id }); await end(); setTimeout(() => inviteSheet(u.name, j.invite), 300); }); }
+    if ('ac' in d) busy(b, async () => { await API.org('active_user', { id, active: !u.active }); await end(u.active ? `أُوقف ${u.name}` : `عاد ${u.name}`); });
+  };
+}
+function codeSheet() { const s = sheet(`<h2>غيّر رمزي</h2><label class="f"><span>الرمز الحالي</span><input class="in" type="password" id="c0" autocomplete="current-password"></label><label class="f"><span>الرمز الجديد، ستة أحرف أو أرقام على الأقل</span><input class="in" type="password" id="c1" autocomplete="new-password"></label><button class="btn">احفظ الرمز</button>`); s.$('.btn').onclick = e => busy(e.currentTarget, async () => { await API.org('code', { old: s.$('#c0').value, new: s.$('#c1').value }); s.close(); toast('تغيّر رمزك'); }); }
+
+/* ---------- فورم الولي ---------- */
+function parent(p) {
+  const L = document.createElement('div'); L.className = 'layer'; L.id = 'form'; const f = { kids: new Set, amt: null, ex: false }; let k = 0;
+  const KD = [['يونس', 9], ['إياد', 7], ['سيرين', 4]], D = s => $(s, L), O = (a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => `<option>${a + (b > a ? i : -i)}</option>`).join('');
+  const S = [
+    `<div class="box"><div class="cover">${pic(p)}</div><h1>${esc(p.name)}</h1><p>${esc(T('cover'))}</p><div class="fac"><span>${esc(dayOf(p))}</span>${p.time ? `<span class="num">${esc(p.time)}</span>` : ''}${p.place ? `<span>${esc(p.place)}</span>` : ''}${ages(p) ? `<span>${ages(p)}</span>` : ''}${p.cap ? `<span>بقي ${left(p)} مكانًا</span>` : ''}</div><p class="dua">هذه معاينة بأسماء تجريبية، ولا يُسجَّل فيها أحد.</p><button class="btn" data-n>سجّل أبناءك</button><p class="nota">ملاحظة: ${esc(p.note || T('audience_note'))}</p></div>`,
+    `<div class="box"><h1>${esc(T('login'))}</h1><label class="f"><span>رقم الواتساب</span><input class="in num" id="ft" inputmode="tel" value="0555 00 00 21" style="direction:ltr;text-align:right"></label><div><span class="lb">تاريخ ميلاد الولي</span><div class="three"><select class="in" id="fd" aria-label="اليوم">${O(1, 31)}</select><select class="in" id="fm" aria-label="الشهر">${'جانفي فيفري مارس أفريل ماي جوان جويلية أوت سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ').map(m => `<option>${m}</option>`).join('')}</select><select class="in num" id="fy" aria-label="السنة">${O(2005, 1950)}</select></div></div><button class="btn" data-n>التالي</button><p class="nota">نسألك هذا مرة واحدة فقط، وفي البرنامج القادم تكفيك ضغطة.</p></div>`,
+    `<div class="box"><h1>${esc(T('welcome'))}</h1>${KD.map(([n, a], i) => { const no = a < (p.a ?? 0) || a > (p.b ?? 99); return `<button class="ch" data-kd="${i}" aria-pressed="false" ${no ? 'disabled' : ''}><span class="av" style="--c:${CO[i]}">${n[0]}</span><span class="grow"><h3>${n}</h3><small>${a} سنوات${no ? `، البرنامج من ${p.a} سنوات` : ''}</small></span><span class="ck">${I('ok')}</span></button>`; }).join('')}<button class="btn ln" data-ad>${I('plus')}أضف طفلًا آخر</button><button class="btn" data-n disabled>التالي</button></div>`,
+    p.fee ? `<div class="box"><h1 data-fq></h1><p>${esc(T('fee_note').replace('{المبلغ}', p.fee))}</p><div class="g3" data-am></div><p class="dua">${esc(T('fee_more'))}</p><button class="btn" data-n>أكّد التسجيل</button><button class="lnk" data-ex>${esc(T('fee_exempt'))}</button></div>` : `<div class="box"><h1>كل شيء جاهز</h1><p>البرنامج مجاني، ومدعوم بتبرعات المحسنين.</p><button class="btn" data-n>أكّد التسجيل</button></div>`,
+    `<div class="box" style="margin-top:0;text-align:center"><h1 data-dn></h1><p data-dp></p><button class="btn ln" data-x>إغلاق المعاينة</button></div>`];
+  L.innerHTML = `<div class="bg">${Art.scene({ n: wins(p), lit: p.n, p: .2, h: 250 })}</div>${S.map((h, i) => `<div class="fs ${i ? 'nx' : ''}" ${i ? 'inert' : ''}>${h}</div>`).join('')}<div class="bar"><button class="ib tap" data-bk aria-label="رجوع">${I('back')}</button><span class="ib" style="width:auto;padding:0 12px">${logo.replace('class="logo"', 'class="logo" style="width:54px"')}</span></div>`;
+  const F = $$('.fs', L), go = n => { k = n; F.forEach((x, i) => { x.className = 'fs' + (i > n ? ' nx' : i < n ? ' pv' : ''); x.inert = i !== n; }); D('.sun').style.setProperty('--sy', 150 - (.2 + n * .2) * 92 + 'px'); buzz(6); };
+  const close = () => { if (!popL(close)) return; if (calm) return L.remove(); L.animate([{ transform: 'none' }, { transform: 'translateY(105%)' }], { duration: 340, easing: 'cubic-bezier(.5,0,.8,.4)' }).onfinish = () => L.remove(); };
+  const amts = () => { const c = f.kids.size, b = p.fee * c; f.amt = b; D('[data-fq]').textContent = c > 1 ? 'كم سترسل مع أبنائك يوم البرنامج؟' : 'كم سترسل مع ابنك يوم البرنامج؟'; D('[data-am]').innerHTML = [b, b + 200, b + 700].map((v, i) => `<button class="num" data-am-v="${v}" aria-pressed="${!i}">${v} دج</button>`).join(''); };
+  const finish = () => {
+    const ns = [...f.kids].map(i => KD[i][0]); D('[data-dn]').textContent = ns.length > 1 ? 'أضاءت نافذتا طفليك في القصر' : `أضاءت نافذة ${ns[0]} في القصر`; D('[data-dp]').textContent = T('done'); const btn = $('[data-n]', F[3]).getBoundingClientRect(), A = app.getBoundingClientRect(); go(4);
+    setTimeout(() => ns.forEach((_, j) => { const w = $(`.bg .w[data-r="${p.n + j}"]`, L); if (!w) return; const lit = () => { w.classList.add('on', 'pop'); buzz([12, 40, 20]); }; if (calm) return lit(); const t = w.getBoundingClientRect(), s = document.createElement('i'); s.className = 'spark'; L.append(s); const x0 = btn.left + btn.width / 2 - A.left - 8, y0 = btn.top - A.top, x1 = t.left - A.left - 6, y1 = t.top - A.top - 6; s.animate([{ transform: `translate(${x0}px,${y0}px) scale(.4)` }, { transform: `translate(${(x0 + x1) / 2 + 60}px,${Math.min(y0, y1) - 130}px) scale(1.300)`, offset: .45 }, { transform: `translate(${x1}px,${y1}px) scale(.5)` }], { duration: 1050, delay: j * 260, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'both' }).onfinish = () => { s.remove(); lit(); }; }), 420);
+  };
+  L.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('bk' in d) return k && k < 4 ? go(k - 1) : close(); if ('x' in d) return close(); if (d.kd) { const i = +d.kd; f.kids.has(i) ? f.kids.delete(i) : f.kids.add(i); b.setAttribute('aria-pressed', f.kids.has(i)); $('[data-n]', F[2]).disabled = !f.kids.size; buzz(8); } if ('ad' in d) toast('هنا: الاسم، الميلاد، المستوى، المدرسة، وصلتك بالطفل'); if (d.amV) { press(b, $$('[data-am-v]', L)); f.amt = +d.amV; if (f.amt > p.fee * f.kids.size) toast(T('fee_thanks')); } if ('ex' in d) { f.ex = true; toast('وصلنا. لن نطلب من طفلك شيئًا'); return setTimeout(finish, 700); } if ('n' in d) { if (k === 2 && p.fee) amts(); k === 3 ? finish() : go(k + 1); } });
+  let x0, y0; L.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true }); L.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (dx < -70 && Math.abs(dy) < 50 && k && k < 4) go(k - 1); }); // السحب للرجوع خطوة
+  app.append(L); pushL(close); calm || L.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.22,.9,.24,1)' });
+}
+
+
+/* ---------- صفحة الرابط العام ---------- */
+async function pub(id) {
+  const g = $('#login'); g.className = 'pub'; g.innerHTML = Art.scene({ n: 60, lit: 22, p: .3, h: 250 });
+  const box = h => { $('.pubx', g)?.remove(); g.insertAdjacentHTML('beforeend', `<div class="pubx fs"><div class="box">${h}</div></div>`); };
+  try {
+    const p = await API.page(id); S.today = new Date().toLocaleDateString('en-CA'); document.title = p.name + ' | تزعمي'; if (p.image) p.img = p.image;
+    $('.scene', g).outerHTML = Art.scene({ n: wins(p), lit: Math.min(p.n, 110), p: p.cap ? Math.min(1, p.n / p.cap) : .4, h: 250 });
+    box(`<div class="cover">${pic(p)}</div><h1>${esc(p.name)}</h1>${p.desc ? `<p style="white-space:pre-line">${esc(p.desc)}</p>` : ''}<div class="fac"><span>${esc(dayOf(p))}</span>${p.time ? `<span class="num">${esc(p.time)}</span>` : ''}${p.place ? `<span>${esc(p.place)}</span>` : ''}${ages(p) ? `<span>${ages(p)}</span>` : ''}${p.g !== 'الكل' ? `<span>${p.g}</span>` : ''}</div><p class="dua">${p.old || !p.open && !p.soon ? esc(p.texts.closed || 'التسجيل مغلق حاليًا') : 'التسجيل من هذه الصفحة قريبًا بإذن الله'}</p><p class="nota">ملاحظة: ${esc(p.note || p.texts.audience_note)}</p>`);
+  } catch (e) { box(`${logo}<h2 style="text-align:center">${esc(e.message)}</h2><button class="btn" onclick="location.reload()">أعد المحاولة</button>`); }
+}
+
+/* ---------- الدخول ---------- */
+function enter(g) {
+  document.activeElement.blur(); buzz([10, 30, 16]); $('.sun', g).style.setProperty('--sy', '52px'); $$('.w', g).forEach(w => w.classList.add('on'));
+  setTimeout(() => { render(); g.classList.add('bye'); setTimeout(() => { g.hidden = true; g.innerHTML = ''; }, calm ? 0 : 750); lights(500); }, calm ? 0 : 700);
+}
+const lights = ms => setTimeout(() => { shown = true; const s = $('#p0 .scene'); s && s.classList.remove('off'); }, ms);
+function door(card, submit) {
+  const g = $('#login'); g.className = ''; g.hidden = false; shown = false;
+  g.innerHTML = `${Art.scene({ n: 60, lit: 22, p: .12, h: 250 })}<div class="lg-top">${logo}<b>لجنة الأطفال</b><small>التابعة لمكتب قصر تغردايت بالعاصمة وضواحيها</small></div><form class="lg-card gap">${card}<p class="err" role="alert"></p></form>`;
+  const f = $('form', g); f.onsubmit = async e => { e.preventDefault(); const b = $('.btn', f); if (b.disabled) return; b.disabled = true; b.classList.add('wait'); $('.err', f).textContent = ''; try { await submit(f); await refresh(); goTab(0, true); enter(g); } catch (x) { b.disabled = false; b.classList.remove('wait'); $('.err', f).textContent = x.message; buzz([30, 40, 30]); calm || f.animate([0, -9, 8, -5, 3, 0].map(v => ({ transform: `translateX(${v}px)` })), { duration: 380 }); } };
+  return f;
+}
+function login(msg) {
+  const nm = API.get('tzName'), f = door(`${nm ? `<h2>مرحبًا ${esc(nm)}</h2><input type="hidden" id="lname" value="${esc(nm)}">` : `<label class="f"><span>اسمك في التطبيق</span><input class="in" id="lname" autocomplete="username"></label>`}<label class="f"><span>رمزك</span><input class="in num" id="pin" type="password" autocomplete="current-password" style="text-align:center"></label><button class="btn">ادخل</button>${nm ? '<button type="button" class="lnk" data-not style="text-align:center">الدخول باسم آخر</button>' : ''}`, f => API.login($('#lname', f).value, $('#pin', f).value));
+  if (msg) $('.err', f).textContent = msg; const x = $('[data-not]', f); if (x) x.onclick = () => { API.set('tzName', null); login(); };
+}
+async function claim(t) {
+  try {
+    const { name } = await API.invite(t);
+    door(`<h2>أهلًا ${esc(name)}</h2><p>اختر رمزًا تتذكره، ستة أحرف أو أرقام على الأقل. لا يراه أحد غيرك.</p><label class="f"><span>رمزك</span><input class="in num" id="c1" type="password" autocomplete="new-password" style="text-align:center"></label><label class="f"><span>أعد كتابته</span><input class="in num" id="c2" type="password" autocomplete="new-password" style="text-align:center"></label><button class="btn">احفظ الرمز وادخل</button>`, async f => { const c = $('#c1', f).value; if (c !== $('#c2', f).value) throw Error('الرمزان غير متطابقين'); if (!API.has() || !f.dataset.ok) { await API.claim(t, c); f.dataset.ok = 1; } history.replaceState(null, '', location.pathname); });
+  } catch (e) { history.replaceState(null, '', location.pathname); API.has() && !e.net ? start() : login(e.message); }
+}
+API.onOut = m => { while (layers.length) layers.at(-1)(true); $$('.layer,.sheet,.veil').forEach(x => x.remove()); login(m); };
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.closest('.layer,.sheet,#login')) return; const d = b.dataset;
+  if (d.tab) { if (+d.tab === cur) $$('.pane:not([hidden])')[cur].scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); goTab(+d.tab); } if ('new' in d) create(); if (d.open) detail(prg(d.open), b); if (d.link) shareSheet(prg(d.link));
+  if ('themeBtn' in d) { setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); b.outerHTML = themeBtn(); prefs(); } if (d.mode) { seg(b); setMode(d.mode); const t = $('[data-theme-btn]'); if (t) t.outerHTML = themeBtn(); }
+  if (d.user) user(+d.user); if ('adduser' in d) user(); if ('code' in d) codeSheet(); if ('out' in d) { API.logout(); login(); }
+  if (d.tx) { const t = S.texts.find(x => x.id === d.tx), s = sheet(`<h2>${esc(t.hint)}</h2><textarea class="in" id="tx">${esc(t.v)}</textarea><button class="btn">احفظ النص</button>`); s.$('.btn').onclick = x => busy(x.currentTarget, async () => { const v = s.$('#tx').value.trim(); await API.org('text', { id: t.id, v }); t.v = v; prefs(); s.close(); toast('حُفظ النص'); }); }
+});
+function start() { // آخر نسخة محفوظة تظهر فورًا، ثم تتحدّث
+  let c = null; try { c = JSON.parse(API.get('tzBoot')); } catch { } if (c?.me) { Object.assign(S, c); tabs(); render(); lights(350); $('#login').hidden = true; }
+  refresh().then(() => { if (!c?.me) { render(); $('#login').hidden = true; } lights(300); }).catch(e => { if (!e.auth) c?.me ? toast(e.message) : login(e.message); });
+}
+const inv = /^#i=([0-9a-f]{48})$/.exec(location.hash), pid = new URLSearchParams(location.search).get('p');
+if (pid) pub(pid); else if (inv) claim(inv[1]); else if (API.has()) start(); else login();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+}
