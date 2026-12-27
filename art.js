@@ -1,5 +1,6 @@
 // قصر تغردايت: بيوت متراكبة على ربوة، وكل نافذة مضاءة طفل مسجَّل
 const Art = (() => {
+  let uid = 0;
   const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
   const minaret = (x, y, h, w, c) => { // مئذنة هرمية بقرنين كما في شعار المكتب
     const t = w * .42, top = y - h, p = (a, b) => `${a.toFixed(1)} ${b.toFixed(1)}`;
@@ -47,7 +48,7 @@ const Art = (() => {
     const p = o.p ?? .6, sy = 150 - p * 92, sx = o.sx ?? 292;
     return `<svg class="scene ${o.cls || ''}" viewBox="0 0 400 ${o.h || 250}" preserveAspectRatio="xMidYMax ${o.fit || 'slice'}" aria-hidden="true">
     <g class="stars">${[[30, 40], [70, 90], [110, 28], [150, 70], [350, 30], [320, 100], [380, 80], [230, 24], [20, 120], [185, 16]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1 + i % 3 * .4}" style="--d:${i}"/>`).join('')}</g>
-    <g class="sun" style="--sy:${sy}px;--sx:${sx}px"><circle class="s1" r="31"/><circle class="s2" r="26"/><clipPath id="sc"><circle r="26"/></clipPath><g clip-path="url(#sc)"><circle class="s3" cx="7" cy="-6" r="23"/></g></g>
+    <g class="sun" style="--sy:${sy}px;--sx:${sx}px"><circle class="s1" r="31"/><circle class="s2" r="26"/><clipPath id="sc${++uid}"><circle r="26"/></clipPath><g clip-path="url(#sc${uid})"><circle class="s3" cx="7" cy="-6" r="23"/></g></g>
     ${cloud(40, 62, .9, 'a')}${cloud(330, 42, .7, 'b')}
     <path class="hl" d="M0 196q60-34 130-14t120-8 150 10v80H0z"/>
     ${palm(28, 214, .8)}${palm(52, 220, .6)}${palm(372, 216, .85)}${palm(350, 222, .55)}
@@ -62,7 +63,6 @@ const Art = (() => {
     tent: `<g transform="translate(200 352)"><path fill="#FFF4DA" d="M-104 34 0-86 104 34z"/><path fill="#EBCB8B" d="M-104 34 0-86-34 34z"/><path fill="#7E1219" d="M-34 34 0-86 34 34z"/><path fill="#5C0B12" d="M-12 34 0-60 12 34z"/><path stroke="#7E1219" stroke-width="4" d="M0-86v-30"/><path fill="#FFCF3F" d="M2-116h34l-9 9 9 9H2z"/></g>`
   };
   const skies = { fire: ['#3B2A78', '#E9714A'], kite: ['#2FB0E6', '#CDEFF9'], moon: ['#171342', '#4A3C93'], tent: ['#1F8F6B', '#BFE9C9'] };
-  let uid = 0;
   function poster(k) {
     const [a, b] = skies[k] || skies.kite, id = 'pg' + (++uid), dark = k === 'moon' || k === 'fire';
     return `<svg class="art ${dark ? 'nt' : ''}" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="460" fill="url(#${id})"/>

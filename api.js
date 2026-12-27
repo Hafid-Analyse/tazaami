@@ -9,13 +9,13 @@ const API = (() => {
     catch { throw Object.assign(Error('تعذّر الاتصال. تحقق من الإنترنت ثم أعد المحاولة'), { net: true }); } finally { clearTimeout(t); }
     const j = await r.json().catch(() => null);
     if (!r.ok || !j) { console.warn(fn, j); throw Error('لم تُحفظ العملية، أعد المحاولة'); }
-    if (j.error) { const e = Error(j.error); if (j.auth) { e.auth = true; const had = token; setToken(null); if (had && API.onOut) API.onOut(j.error); } throw e; }
+    if (j.error) { const e = Error(j.error); if (j.auth) { e.auth = true; if (fn !== 'org') throw e; const had = token; setToken(null); if (had && API.onOut) API.onOut(j.error); } throw e; }
     return j;
   }
   const setToken = t => { token = t; set('tzToken', t); };
   const enter = j => { setToken(j.token); set('tzName', j.name); return j; };
   return {
-    get, set, has: () => !!token, org: (d, p = {}) => rpc('org', { p_token: token || '', p_do: d, p }), page: id => rpc('program_page', { p_id: id }), invite: t => rpc('org_invite', { p_invite: t }),
+    get, set, has: () => !!token, org: (d, p = {}) => rpc('org', { p_token: token || '', p_do: d, p }), enter: (id, a) => rpc('form_enter', { p_program: id, p_phone: a.phone, p_dob: a.dob, p_proof: a.proof || null }), form: (id, d, p = {}) => rpc('form', { p_token: get('tzForm') || '', p_program: id, p_do: d, p }), page: id => rpc('program_page', { p_id: id }), invite: t => rpc('org_invite', { p_invite: t }),
     claim: async (t, c) => enter(await rpc('org_claim', { p_invite: t, p_code: c })), login: async (n, c) => enter(await rpc('org_login', { p_name: n, p_code: c })),
     logout: () => { API.org('logout').catch(() => { }); setToken(null); set('tzBoot', null); }
   };
