@@ -143,7 +143,7 @@ const setProgram = p => { const i = S.programs.findIndex(x => x.id === p.id); if
 let last = 0;
 async function refresh() { const j = await API.org('boot'); last = Date.now(); Object.assign(S, j); API.set('tzBoot', JSON.stringify(j)); tabs(); if (!layers.length) render(); }
 // التحديث التلقائي: عند ظهور نسخة جديدة يعيد التطبيق تحميل نفسه، إلا إن كان المستخدم وسط عمل
-const VER = '9'; let newer = '';
+const VER = '10'; let newer = '';
 const update = () => { if (!newer || layers.length || document.querySelector('.sheet') || document.activeElement?.matches('input,textarea,select')) return; try { if (sessionStorage.tzVer === newer) return; sessionStorage.tzVer = newer; } catch { return; } location.reload(); };
 const check = () => fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER) { newer = v; update(); } }).catch(() => { });
 check(); setInterval(() => { if (!document.hidden) newer ? update() : check(); }, 60000);
@@ -479,7 +479,7 @@ function decSheet() { const l = S.decs || [], s = sheet(`<h2>قرارات الب
 
 function evals(p, tab = 0) {
   const L = document.createElement('div'); L.className = 'layer'; L.id = 'evals'; let v = null, all = null, flt = '', dead = false; const D = s => $(s, L);
-  L.innerHTML = `<div class="bar"><button class="ib tap" data-x aria-label="رجوع">${I('back')}</button></div><div class="dsc ev"><h1>تقييم ${esc(p.name)}</h1><div class="seg" style="--n:3;--k:${tab}">${['النتائج', 'الإرسال', 'الأسئلة'].map((t, i) => `<button data-tb="${i}" aria-pressed="${i === tab}">${t}</button>`).join('')}</div><div class="gap" data-b>${'<div class="kid sk"></div>'.repeat(4)}</div></div>`;
+  L.innerHTML = `<div class="bar"><button class="ib tap" data-x aria-label="رجوع">${I('back')}</button></div><div class="dsc ev"><h1>تقييم ${esc(p.name)}</h1><div class="seg" style="--n:3;--k:${tab}">${['النتائج', 'النشر', 'الأسئلة'].map((t, i) => `<button data-tb="${i}" aria-pressed="${i === tab}">${t}</button>`).join('')}</div><div class="gap" data-b>${'<div class="kid sk"></div>'.repeat(4)}</div></div>`;
   const load = async () => { try { v = await API.org('ev_get', { id: p.id }); if (dead) return; if (all === null) { const h = v.fams.filter(f => f.here).length; all = h * 2 < v.fams.length; } draw(); } catch (e) { oops(e); if (!v) D('[data-b]').innerHTML = '<button class="btn ln" data-again>أعد المحاولة</button>'; } };
   const results = () => {
     const r = v.report, done = v.fams.filter(f => f.done).length;
@@ -574,15 +574,31 @@ async function rate(code, demo) {
 }
 
 /* ---------- التقارير ---------- */
-let SE = null;
+let SE = null, evPick = '';
+// التقييم بخطواته الثلاث: اكتب الأسئلة، انشره، اقرأ النتائج
+function evCard(a) {
+  const l = [...a].reverse().slice(0, 4), p = l.find(x => x.id === evPick) || l[0], e = p && S.evals?.[p.id]; if (!e) return ''; const w = can('programs');
+  const st = (n, k, t, sub, c) => `<button class="stepr tap ${c || ''}" data-ev="${p.id}" data-k="${k}"><i>${n}</i><span class="grow"><b>${t}</b><small>${esc(sub)}</small></span>${I('go')}</button>`;
+  return `<div class="card gap"><h2>تقييم الأولياء</h2>${l.length > 1 ? `<div class="hs" style="margin-inline:-16px;padding-inline:16px">${l.map(x => `<button class="chip" data-ep="${x.id}" aria-pressed="${x === p}">${esc(x.name)}</button>`).join('')}</div>` : ''}<div class="stepsr">${w ? st(1, 2, 'اكتب الأسئلة', 'الأسئلة العامة جاهزة، ' + (e.custom.length ? 'ومعها ' + (e.custom.length === 1 ? 'سؤال خاص' : e.custom.length === 2 ? 'سؤالان خاصان' : e.custom.length + ' أسئلة خاصة') : 'أضف أسئلة هذا البرنامج')) + st(2, 1, 'انشره للأولياء', evSay(e) + (e.sent ? '، أُرسل إلى ' + fams(e.sent) : ''), 'hot') : ''}${st(w ? 3 : 1, 0, 'اقرأ النتائج', e.n ? 'وصل ' + reps(e.n) : 'لا ردود بعد')}</div></div>`;
+}
+function clanCard() {
+  const c = SE.clans; if (!c) return ''; const a = c.filter(x => x.c && x.k), z = c.filter(x => x.c && !x.k), no = c.find(x => !x.c && x.f), mx = a[0]?.k || 1;
+  return `<div class="card"><h2>العشائر</h2><p class="nota">شاركت ${a.length} من ${a.length + z.length}. اضغط على عشيرة لترى أسرها وأرقامها.</p><div class="hbs c">${a.map(x => hbar(x.c, x.k, mx, x.k, false, `data-cl="${esc(x.c)}"`)).join('')}</div>${z.length ? `<div class="gap" style="gap:8px;margin-top:6px"><b>لم يسجّل منها أحد بعد</b><div class="fac">${z.map(x => `<span>${esc(x.c)}</span>`).join('')}</div></div>` : ''}${no ? `<button class="todo" data-cl=""><i>${I('fam')}</i><span class="grow">${fams(no.f)} بلا عشيرة<br><small>افتح كل أسرة واختر عشيرتها</small></span>${I('go')}</button>` : ''}<p class="nota">الأرقام أطفال سجّلوا معنا، ولا تدل على حجم العشيرة.</p></div>`;
+}
+async function clanSheet(c) {
+  let f; try { f = (await API.org('ev_clan', { clan: c || null })).fams; } catch (e) { return oops(e); } const k = SE.clans.find(x => (x.c || '') === c);
+  const s = sheet(`<h2>${c ? esc(c) : 'أسر بلا عشيرة'}</h2><p class="nota">${c ? `${fams(k.f)}، ${nk(k.k)}${k.b ? `، و${fams(k.b)} شاركت أكثر من مرة` : ''}` : 'ألقابها مشتركة بين عشيرتين، فاسأل الولي ثم اختر عشيرته من «عدّل معلومات الولي».'}</p><div class="gap" style="gap:9px">${f.map(x => `<div class="kid evf cl"><button class="row grow" data-fo="${x.id}" style="text-align:start"><span class="av" style="--c:${hue(x.id)}">${esc((x.name || '؟')[0])}</span><span class="grow"><h3>${esc(x.name)}</h3><small>${esc(x.kids.join('، '))}</small></span></button>${x.tel ? `<a class="ib fl tap" target="_blank" rel="noopener" href="https://wa.me/213${esc(x.tel.replace(/^0/, ''))}" aria-label="واتساب ${esc(x.name)}">${I('wa')}</a>` : ''}</div>`).join('')}</div>`);
+  s.el.addEventListener('click', e => { const b = e.target.closest('[data-fo]'); if (b) { s.close(); setTimeout(() => family({ id: b.dataset.fo }, repLoad), 60); } });
+}
 async function repLoad() { try { SE = await API.org('ev_season'); reports(); } catch (e) { oops(e); } }
 function reports() {
   if (!evOK()) return; const e = $('#p2'); if (!SE) { put('#p2', `<div class="head"><h1 class="grow">التقارير</h1></div><div class="plist">${'<div class="kid sk"></div>'.repeat(4)}</div>`); return; }
   const a = [...S.programs].filter(p => p.n).sort((x, y) => x.id.slice(1) - y.id.slice(1)).slice(-6), mx = Math.max(1, ...a.map(p => p.n)), av = a.filter(p => SE.avgs[p.id]?.avg), pc = (x, y) => y ? Math.round(x / y * 100) : 0, op = SE.decs.filter(d => !d.done), last = a.at(-1), lb = last && SE.by[last.id];
-  put('#p2', `<div class="head"><h1 class="grow">التقارير</h1></div><div class="plist"><div class="card fig"><div><b class="num">${SE.kids}</b><small>طفل</small></div><div><b class="num">${SE.fams}</b><small>أسرة</small></div><div><b class="num">${a.length}</b><small>${a.length === 2 ? 'برنامجان' : a.length > 2 && a.length < 11 ? 'برامج' : 'برنامج'}</small></div></div>
+  put('#p2', `<div class="head"><h1 class="grow">التقارير</h1></div><div class="plist">${evCard([...S.programs].sort((x, y) => x.id.slice(1) - y.id.slice(1)))}<div class="card fig"><div><b class="num">${SE.kids}</b><small>طفل</small></div><div><b class="num">${SE.fams}</b><small>أسرة</small></div><div><b class="num">${a.length}</b><small>${a.length === 2 ? 'برنامجان' : a.length > 2 && a.length < 11 ? 'برامج' : 'برنامج'}</small></div></div>
   <div class="card"><h2>الأطفال المسجلون</h2><div class="cols" style="--c:${a.length}">${a.map(p => `<button data-ev="${p.id}" aria-label="${esc(p.name)}: ${p.n}"><b class="num">${p.n}</b><i style="height:${p.n / mx * 110}px"></i><small>${esc(p.name)}</small></button>`).join('')}</div></div>
   <div class="card"><h2>رضا الأولياء</h2>${av.length ? `<div class="hbs w">${av.map(p => hbar(p.name, +SE.avgs[p.id].avg, 5, r1(SE.avgs[p.id].avg), false, `data-ev="${p.id}"`)).join('')}</div><small>${av.map(p => `${esc(p.name)}: ${reps(SE.avgs[p.id].n)}`).join('، ')}</small>` : '<p class="nota">يظهر بعد أول تقييم.</p>'}</div>
   <div class="card row evt"><b class="num">${pc(SE.back, SE.fams)}%</b><span class="grow">من الأسر عادت<br><small>${SE.back} من ${SE.fams} شاركت في أكثر من برنامج${lb ? `. وفي ${esc(last.name)}: ${lb.old} من ${lb.f} شاركت من قبل` : ''}</small></span></div>
+  ${clanCard()}
   <div class="card"><h2>أولاد وبنات</h2><div class="hbs">${hbar('أولاد', SE.boys, SE.kids, SE.boys)}${hbar('بنات', SE.girls, SE.kids, SE.girls)}</div></div>
   <div class="card"><h2>الأطفال حسب المدرسة</h2><div class="hbs l">${SE.schools.map(([s, n]) => hbar(s, n, SE.schools[0][1], n)).join('')}</div>${SE.noschool ? `<small>${SE.noschool} بلا مدرسة مسجلة</small>` : ''}</div>
   <div class="card"><h2>قرارات لم تُنفّذ</h2>${op.map(d => decRow(d, true)).join('') || '<p class="nota">لا قرارات معلّقة. تُكتب من نتائج تقييم كل برنامج.</p>'}</div>
@@ -629,7 +645,7 @@ async function claim(t) {
 API.onOut = m => { while (layers.length) layers.at(-1)(true); $$('.layer,.sheet,.veil').forEach(x => x.remove()); login(m); };
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.closest('.layer,.sheet,#login')) return; const d = b.dataset;
-  if (d.tab) { if (+d.tab === cur) $$('.pane:not([hidden])')[cur].scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); goTab(+d.tab); } if ('new' in d) create(); if (d.open) detail(prg(d.open), b); if (d.link) shareSheet(prg(d.link)); if (d.ev) evals(prg(d.ev), +d.k || 0); if ('decs' in d) decSheet(); if (d.dd) decTick(b, SE.decs);
+  if (d.tab) { if (+d.tab === cur) $$('.pane:not([hidden])')[cur].scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); goTab(+d.tab); } if ('new' in d) create(); if (d.open) detail(prg(d.open), b); if (d.link) shareSheet(prg(d.link)); if (d.ev) evals(prg(d.ev), +d.k || 0); if (d.ep) { evPick = d.ep; reports(); } if ('cl' in d) clanSheet(d.cl); if ('decs' in d) decSheet(); if (d.dd) decTick(b, SE.decs);
   if ('themeBtn' in d) { setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); b.outerHTML = themeBtn(); prefs(); } if (d.mode) { seg(b); setMode(d.mode); const t = $('[data-theme-btn]'); if (t) t.outerHTML = themeBtn(); }
   if (d.user) user(+d.user); if ('adduser' in d) user(); if ('pause' in d) busy(b, async () => { const on = !S.paused; b.setAttribute('aria-checked', !on); buzz(12); try { await API.org('pause', { on }); await refresh(); toast(on ? 'أُوقفت كل التسجيلات' : 'عادت التسجيلات كما كانت'); } catch (e) { b.setAttribute('aria-checked', on); throw e; } }); if (d.fam) family({ id: d.fam }); if (d.bankoff) { if (!d.sure) { d.sure = 1; b.textContent = 'تأكيد'; } else busy(b, async () => { await API.org('question_off', { id: d.bankoff }); await refresh(); }); } if ('perma' in d) copyText(HOME, 'نُسخ الرابط الدائم'); if ('code' in d) codeSheet(); if ('setup' in d) setup(); if ('nosetup' in d) { API.set('tzNoSetup', 1); const c = b.closest('.setup'); if (calm) home(); else c.animate([{ height: c.offsetHeight + 'px', opacity: 1 }, { height: 0, opacity: 0, padding: 0, marginBottom: '-20px' }], { duration: 320, easing: 'ease' }).onfinish = home; toast('تجده متى أردت في الإعدادات'); } if ('out' in d) { API.logout(); login(); }
   if (d.tx) { const t = S.texts.find(x => x.id === d.tx), s = sheet(`<h2>${esc(t.hint)}</h2><textarea class="in" id="tx">${esc(t.v)}</textarea><button class="btn">احفظ النص</button>`); s.$('.btn').onclick = x => busy(x.currentTarget, async () => { const v = s.$('#tx').value.trim(); await API.org('text', { id: t.id, v }); t.v = v; prefs(); s.close(); toast('حُفظ النص'); }); }
