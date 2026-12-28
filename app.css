@@ -128,3 +128,8 @@ button.kid.fr{border-radius:20px;padding:10px 12px;text-align:start}
 @keyframes wy{from{opacity:0;transform:translateY(-8px)}}.in.bad{border-color:var(--wine)!important}.arh{display:block;color:var(--wine);font-weight:600;margin-top:6px;animation:wy .3s var(--ease)}
 .hbs.c .hb{grid-template-columns:128px 1fr 28px;min-height:44px}.kid.evf.cl{background:var(--bg);box-shadow:none}.kid.evf.cl .row{min-width:0;gap:12px}.kid.evf.cl small{display:block;line-height:1.5}
 a.ib{color:inherit;text-decoration:none}
+/* رسائل التأكيد */
+.btn.wa{background:#157A43}.btn.wa:hover{background:#19904F}.cfb{text-align:start;width:100%}.cfb>i{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--palmw);color:var(--palm);flex:none}
+.cfn b{font:800 2.400rem/1 Baloo;margin-inline-end:4px}.cfw{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.cfw i{width:15px;height:20px;border-radius:8px 8px 2px 2px;background:var(--line);transition:background .5s}.cfw i.on{background:var(--won);box-shadow:inset 0 0 0 1.500px var(--wst)}.cfw i.pop{animation:wpop .9s var(--spring)}
+.cfl{font-size:.88rem;overflow-wrap:anywhere}.bub{white-space:pre-line;background:var(--palmw);border-radius:20px 4px 20px 20px;padding:14px 16px;line-height:1.8;overflow-wrap:anywhere}.bub u{color:var(--br);text-decoration:none}
+.cfr{background:none}.cfr button.grow{min-height:50px}.cfr h3{overflow-wrap:anywhere}.cfr small{display:block;line-height:1.5}.cfr.yes .ck .i{stroke-width:3}.seg button:disabled{opacity:.45}.foot[hidden]{display:none}

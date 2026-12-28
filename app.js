@@ -110,6 +110,7 @@ function home() {
     const go = `data-open="${x.id}"`;
     if (x.miss) t('tel', who(x.miss) + '، ورقم الأب ناقص', x.name, go);
     if (x.cap && x.n >= x.cap && x.open) t('note', 'اكتملت الأماكن والتسجيل ما زال مفتوحًا', x.name, go);
+    if (x.unc && msgOK()) t('wa', `${fams(x.unc)} لم تصلها رسالة التأكيد`, x.name, `data-cf="${x.id}"`);
     if (x.wait) t('users', x.wait + ' في قائمة الانتظار', x.name, go);
     if (x.soon) t('cal', `${x.name} لم يُفتح بعد`, 'يُفتح تلقائيًا ' + when(x.opens), go);
     else if (!x.day) t('cal', `${x.name} بلا تاريخ`, 'أضف التاريخ والمكان', go);
@@ -134,14 +135,14 @@ const usersCard = () => !S.users ? '' : `<div class="card"><h2>المستخدم�
 function prefs() {
   put('#p3', `<div class="head"><h1 class="grow">الإعدادات</h1></div><div class="plist"><div class="card gap"><h2>المظهر</h2><div class="seg" style="--n:3;--k:${['light', 'dark', 'auto'].indexOf(mode)}">${[['light', 'نهار'], ['dark', 'ليل'], ['auto', 'تلقائي']].map(([k, t]) => `<button data-mode="${k}" aria-pressed="${mode === k}">${t}</button>`).join('')}</div></div>
   <div class="card"><h2>${esc(S.me.name)}</h2><button class="opt" data-code><span class="grow">غيّر رمزي</span>${I('go')}</button></div>${usersCard()}
-  ${S.me.admin ? `<div class="card"><h2>نصوص الفورم</h2>${S.texts.map(t => `<button class="opt" data-tx="${esc(t.id)}"><span class="grow"><small>${esc(t.hint)}</small><br>${esc(t.v)}</span>${I('go')}</button>`).join('')}</div>` : ''}<div class="card"><h2>الرابط الدائم للأولياء</h2><p>رابط واحد لكل البرامج: يعرض البرنامج المفتوح، وإن لم يوجد يقول ذلك.</p><p class="ltr" style="word-break:break-all;margin:8px 0">${esc(HOME.replace(/^https?:\/\//, ''))}</p><button class="btn ln" data-perma>${I('link')}انسخ الرابط الدائم</button></div>${can('programs') && S.bank?.length ? `<div class="card"><h2>بنك الأسئلة</h2>${S.bank.map(q => `<div class="opt"><span class="grow">${esc(q.text)}<br><small>عن ${q.about}</small></span><button class="lnk" data-bankoff="${q.id}">أخفِه</button></div>`).join('')}</div>` : ''}${installed() ? '' : `<button class="btn ln" data-setup>${I('down')}ثبّت التطبيق على الهاتف</button>`}<button class="btn ln" data-out>${I('out')}خروج</button></div>`);
+  ${S.me.admin ? `<div class="card"><h2>نصوص الفورم والرسائل</h2>${S.texts.map(t => `<button class="opt" data-tx="${esc(t.id)}"><span class="grow"><small>${esc(t.hint)}</small><br>${esc(t.v)}</span>${I('go')}</button>`).join('')}</div>` : ''}<div class="card"><h2>الرابط الدائم للأولياء</h2><p>رابط واحد لكل البرامج: يعرض البرنامج المفتوح، وإن لم يوجد يقول ذلك.</p><p class="ltr" style="word-break:break-all;margin:8px 0">${esc(HOME.replace(/^https?:\/\//, ''))}</p><button class="btn ln" data-perma>${I('link')}انسخ الرابط الدائم</button></div>${can('programs') && S.bank?.length ? `<div class="card"><h2>بنك الأسئلة</h2>${S.bank.map(q => `<div class="opt"><span class="grow">${esc(q.text)}<br><small>عن ${q.about}</small></span><button class="lnk" data-bankoff="${q.id}">أخفِه</button></div>`).join('')}</div>` : ''}${installed() ? '' : `<button class="btn ln" data-setup>${I('down')}ثبّت التطبيق على الهاتف</button>`}<button class="btn ln" data-out>${I('out')}خروج</button></div>`);
 }
 const render = () => { home(); list(); reports(); prefs(); famPane(); };
 const setProgram = p => { const i = S.programs.findIndex(x => x.id === p.id); if (i < 0) S.programs.unshift(p); else Object.assign(S.programs[i], p); return prg(p.id); };
 let last = 0;
 async function refresh() { const j = await API.org('boot'); last = Date.now(); Object.assign(S, j); API.set('tzBoot', JSON.stringify(j)); tabs(); if (!layers.length) render(); }
 // التحديث التلقائي: عند ظهور نسخة جديدة يعيد التطبيق تحميل نفسه، إلا إن كان المستخدم وسط عمل
-const VER = '11'; let newer = '';
+const VER = '12'; let newer = '';
 const update = () => { if (!newer || layers.length || document.querySelector('.sheet') || document.activeElement?.matches('input,textarea,select')) return; try { if (sessionStorage.tzVer === newer) return; sessionStorage.tzVer = newer; } catch { return; } location.reload(); };
 const check = () => fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER) { newer = v; update(); } }).catch(() => { });
 check(); setInterval(() => { if (!document.hidden) newer ? update() : check(); }, 60000);
@@ -167,11 +168,13 @@ function detail(p, from) {
   const D = s => $(s, L), F = [['الكل', () => true], ['لم يصل بعد', r => !r.here && r.state !== 'انتظار'], ['حاضر', r => r.here], ['انتظار', r => r.state === 'انتظار'], ['رقم الأب ناقص', r => r.miss]];
   L.innerHTML = `<div class="bar"><button class="ib tap" data-x aria-label="رجوع">${I('back')}</button><h3 data-nm></h3><span class="row" style="gap:8px"><button class="ib tap" data-share aria-label="رابط البرنامج">${I('link')}</button>${can('programs') ? `<button class="ib tap" data-edit aria-label="تعديل البرنامج">${I('pen')}</button>` : ''}</span></div><div class="dsc"><div class="dh"></div><div class="lift"><div><h1 data-nm></h1><small data-inf></small></div>
   <div class="card row"><div class="grow"><h3 data-ot></h3><small data-os></small></div>${can('programs') ? '<button class="sw" role="switch" data-sw aria-label="فتح التسجيل"></button>' : ''}</div>
+  ${msgOK() && !p.old ? `<button class="card row tap cfb" data-cf><i>${I('wa')}</i><span class="grow"><h3>رسائل التأكيد</h3><small data-cfs></small></span>${I('go')}</button>` : ''}
   <div class="card fig ${p.cash == null ? 'f2' : ''}"><div><b class="num" data-n="here">0</b><small data-of></small></div>${p.cash == null ? '' : '<div><b class="num" data-n="cash">0</b><small>دج مستلمة</small></div>'}<div><b class="num" data-n="left">0</b><small data-lf></small></div></div>
   <label class="srch">${I('find')}<input class="in" id="q" placeholder="اكتب اسم الطفل أو رقم الولي" autocomplete="off" enterkeyhint="search"></label><div class="hs" data-fs></div>
   ${att ? '<small>اضغط «حضر؟» عند وصول الطفل، واضغط على اسمه للمبلغ أو الاتصال بوليّه</small>' : ''}<div class="gap" data-list style="gap:9px">${'<div class="kid sk"></div>'.repeat(5)}</div></div></div>${att ? `<div class="foot"><button class="btn" data-walk>${I('plus')}أضف طفلًا بعين المكان</button></div>` : ''}`;
   const stat = () => {
     if (regs) { p.n = regs.filter(r => r.state === 'مسجل').length; p.wait = regs.length - p.n; p.here = regs.filter(r => r.here && r.state === 'مسجل').length; p.miss = regs.filter(r => r.miss).length; if (p.cash != null) p.cash = regs.reduce((s, r) => s + (r.got || 0), 0); }
+    const cs = D('[data-cfs]'); if (cs) cs.textContent = !p.n ? 'تظهر هنا كل أسرة تسجّل' : p.unc ? `${fams(p.unc)} لم تصلها بعد` : 'وصلت إلى كل الأسر';
     roll(D('[data-n=here]'), p.here); roll(D('[data-n=cash]'), p.cash || 0); roll(D('[data-n=left]'), p.cap ? left(p) : p.n); D('[data-of]').textContent = 'حاضر من ' + p.n; D('[data-lf]').textContent = p.cap ? 'مكان باقٍ' : 'مسجّل';
   };
   const facts = () => {
@@ -217,11 +220,54 @@ function detail(p, from) {
   L.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('x' in d) close();
     if ('sw' in d) S.paused ? toast('كل التسجيلات موقوفة، شغّلها من الرئيسية') : busy(b, async () => { const on = !p.open; b.setAttribute('aria-checked', on); buzz(12); try { Object.assign(p, (await API.org('status', { id: p.id, status: on ? 'مفتوح' : 'مغلق' })).program); toast(p.open ? 'فُتح التسجيل' : on ? 'تاريخ البرنامج فات، عدّله أولًا' : 'أُغلق التسجيل'); } finally { facts(); } });
-    if (d.fl) { filt = +d.fl; press(b, $$('.chip', L)); draw(); } if ('share' in d) shareSheet(p); if ('edit' in d) create(p, facts); if ('walk' in d) walk(p, a => { a.forEach(swap); draw(); stat(); });
+    if (d.fl) { filt = +d.fl; press(b, $$('.chip', L)); draw(); } if ('cf' in d) confirms(p, stat); if ('share' in d) shareSheet(p); if ('edit' in d) create(p, facts); if ('walk' in d) walk(p, a => { a.forEach(swap); draw(); stat(); });
   });
   facts(); chips(); const add = () => { app.append(L); pushL(close); };
   if (from && cur === 1) morph(from, add, () => D('.dh')); else { add(); calm || L.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,.9,.24,1)' }); }
   setTimeout(() => load(true), calm ? 0 : 260); setTimeout(stat, 250); const sc = D('.dsc'); sc.addEventListener('scroll', () => { D('.bar').classList.toggle('sc', sc.scrollTop > 250); D('.dh').firstElementChild.style.transform = `translateY(${sc.scrollTop * .4}px) scale(${1 + Math.max(0, -sc.scrollTop) / 300})`; }, { passive: true }); edgeBack(L, close);
+}
+/* ---------- رسائل التأكيد: رسالة لكل أسرة فيها أسماء أبنائها ورابط المجموعة ---------- */
+const msgOK = () => can('programs') || can('attendance');
+function textSheet(id, after) {
+  const t = S.texts.find(x => x.id === id), s = sheet(`<h2>${esc(t.hint)}</h2><textarea class="in" id="tx" rows="${Math.min(13, t.v.split('\n').length + 1)}">${esc(t.v)}</textarea><button class="btn">احفظ النص</button>`);
+  s.$('.btn').onclick = x => busy(x.currentTarget, async () => { const v = s.$('#tx').value.trim(); await API.org('text', { id: t.id, v }); t.v = v; prefs(); s.close(); toast('حُفظ النص'); after && after(); });
+}
+function confirms(p, after) {
+  const L = document.createElement('div'); L.className = 'layer cf'; let rows = null, link = '', filt = 0, dead = false, pend = 0;
+  const D = s => $(s, L), done = r => r.kids.every(k => k.sent), todo = () => rows.filter(r => !done(r)), full = r => [r.name, r.sur].filter(Boolean).join(' ') || tel(r.tel);
+  const kidsOf = r => { const a = r.kids.filter(k => !k.sent); return a.length ? a : r.kids; }, join = a => a.map(k => (k.name || '').trim()).filter(Boolean).join(' و');
+  const call = r => { const a = kidsOf(r), n = a.length, f = a.every(k => k.g === 'أنثى'); return (r.own ? n === 1 ? f ? 'ابنتكم' : 'ابنكم' : n === 2 ? f ? 'ابنتيكم' : 'ابنيكم' : f ? 'بناتكم' : 'أبنائكم' : n === 1 ? f ? 'الطفلة' : 'الطفل' : n === 2 ? f ? 'الطفلتين' : 'الطفلين' : f ? 'البنات' : 'الأطفال') + ' ' + join(a); };
+  const text = r => { const v = { 'الاسم': r.name || '', 'الأبناء': call(r), 'البرنامج': p.name.replace(/^برنامج\s+/, ''), 'الرابط': link || '' }, t = T('confirm_msg').replace(/\{([^}]+)\}/g, (m, k) => k in v ? v[k] : m); return link && !t.includes(link) ? t + '\n' + link : t; };
+  const href = (r, t) => `https://api.whatsapp.com/send?phone=213${String(r.tel).replace(/\D/g, '').replace(/^0/, '')}&text=${encodeURIComponent(t || text(r))}`, wa = r => /^0[567]\d{8}$/.test(r.tel || '');
+  const rich = t => esc(t).replace(/https:\/\/\S+/g, m => `<u class="ltr">${m}</u>`);
+  L.innerHTML = `<div class="bar"><button class="ib tap" data-x aria-label="رجوع">${I('back')}</button></div><div class="dsc" style="padding:calc(74px + env(safe-area-inset-top)) 20px 130px"><div class="gap" style="gap:18px"><div><h1>رسائل التأكيد</h1><small>${esc(p.name)}</small></div><div data-b class="gap" style="gap:18px">${'<div class="kid sk"></div>'.repeat(5)}</div></div></div><div class="foot" data-ft hidden></div>`;
+  const row = (r, i) => { const s = done(r), nw = !s && r.kids.some(k => k.sent); return `<div class="kid cfr ${s ? 'yes' : ''}"><div class="fr"><span class="av" style="--c:${hue(r.tel)}">${esc((r.name || r.sur || '؟')[0])}</span><button class="grow" data-see="${i}"><h3>${esc(full(r))}</h3><small>${esc(join(r.kids))}${nw ? ' <span class="st w">طفل جديد</span>' : ''}</small></button>${s ? `<button class="ck" data-un="${i}" aria-label="أُرسلت إلى ${esc(full(r))}، اضغط للتراجع">${I('ok')}</button>` : wa(r) ? `<a class="btn sm wa" target="_blank" rel="noopener" data-send="${i}" ${link ? `href="${esc(href(r))}"` : 'role="button" tabindex="0"'}>${I('wa')}أرسل</a>` : '<span class="st w">ليس رقم واتساب</span>'}</div></div>`; };
+  const draw = () => {
+    const td = todo(), n = rows.length, ok = n - td.length, nx = td.find(wa), y = D('.dsc').scrollTop; if (!td.length && !filt) filt = 1; if (!ok && filt) filt = 0; const a = filt ? rows.filter(done) : td; p.unc = td.length;
+    D('[data-b]').innerHTML = !n ? '<div class="card"><h3>لا تسجيلات بعد</h3><small>كل أسرة تسجّل تظهر هنا لترسل إليها الرسالة</small></div>' : `<div class="card"><p class="cfn"><b class="num">${ok}</b> من ${fams(n)} ${ok === n ? 'وصلتها الرسالة كلها' : 'وصلتها الرسالة'}</p><div class="cfw" aria-hidden="true">${rows.map(r => `<i class="${done(r) ? 'on' : ''}" data-t="${esc(r.tel)}"></i>`).join('')}</div></div>
+    ${link ? `<div class="card row"><div class="grow"><small>مجموعة البرنامج</small><p class="ltr cfl">${esc(link.replace('https://', ''))}</p></div>${can('programs') ? `<button class="ib fl tap" data-ed aria-label="غيّر رابط المجموعة">${I('pen')}</button>` : ''}</div>` : can('programs') ? `<div class="card gap"><div><h2>رابط مجموعة واتساب</h2><small>من المجموعة: معلومات المجموعة، ثم «الدعوة عبر رابط»، ثم انسخه</small></div><input class="in" id="gl" inputmode="url" dir="ltr" placeholder="https://chat.whatsapp.com/..." autocomplete="off"><button class="btn" data-ls>احفظ الرابط</button></div>` : '<p class="dua">لم يُضف رابط المجموعة بعد. اطلبه ممن أنشأ البرنامج.</p>'}
+    <div><div class="row" style="margin-bottom:8px"><h2 class="grow">الرسالة</h2>${S.me.admin ? '<button class="lnk" data-te>عدّل النص</button>' : ''}</div><div class="bub">${rich(text(nx || rows[0]))}</div></div>
+    <div class="seg" style="--n:2;--k:${filt}"><button data-f="0" aria-pressed="${!filt}" ${td.length ? '' : 'disabled'}>لم تُرسل ${td.length}</button><button data-f="1" aria-pressed="${!!filt}" ${ok ? '' : 'disabled'}>أُرسلت ${ok}</button></div>
+    <div class="gap" style="gap:9px">${a.map(r => row(r, rows.indexOf(r))).join('')}</div>`;
+    const ft = D('[data-ft]'); ft.hidden = !nx || !link; if (nx && link) ft.innerHTML = `<a class="btn wa" target="_blank" rel="noopener" data-send="${rows.indexOf(nx)}" href="${esc(href(nx))}">${I('wa')}أرسل إلى ${esc(full(nx))}</a>`; D('.dsc').scrollTop = y;
+  };
+  const load = async first => { try { const j = await API.org('msg_list', { id: p.id }); if (dead || pend) return; const k = JSON.stringify(j); if (k === L.dataset.k) return; L.dataset.k = k; rows = j.rows; link = j.link || ''; draw(); } catch (e) { if (first) { oops(e); D('[data-b]').innerHTML = '<div class="card gap" style="text-align:center"><h3>لم تصل القائمة</h3><button class="btn ln" data-again>أعد المحاولة</button></div>'; } } };
+  const mark = async (r, on) => { const a = (on ? kidsOf(r) : r.kids), old = a.map(k => k.sent); a.forEach(k => k.sent = on); L.dataset.k = ''; pend++; setTimeout(() => { if (dead) return; draw(); const w = $(`.cfw [data-t="${r.tel}"]`, L); w && on && w.classList.add('pop'); }, on ? 350 : 0); try { await API.org('msg_sent', { id: p.id, regs: a.map(k => k.id), on }); } catch (e) { a.forEach((k, i) => k.sent = old[i]); setTimeout(() => dead || draw(), 360); oops(e); } finally { pend--; } };
+  const see = r => {
+    const s = sheet(`<div><h2>${esc(full(r))}</h2><small class="ltr">${esc(tel(r.tel))}</small></div><textarea class="in" id="mt" rows="13" aria-label="نص الرسالة">${esc(text(r))}</textarea>${link ? wa(r) ? `<a class="btn wa" target="_blank" rel="noopener" data-go>${I('wa')}${done(r) ? 'أرسلها من جديد' : 'أرسل'}</a>` : '' : '<p class="dua">أضف رابط المجموعة أولًا</p>'}<div class="two"><button class="btn ln sm" style="width:100%" data-cp>انسخ الرسالة</button><a class="btn ln sm" style="width:100%" href="tel:${esc(r.tel)}">${I('tel')}اتصل</a></div>`);
+    const g = s.$('[data-go]'); if (g) g.onclick = () => { g.href = href(r, s.$('#mt').value.trim()); if (!done(r)) mark(r, true); setTimeout(s.close, 350); }; s.$('[data-cp]').onclick = () => copyText(s.$('#mt').value, 'نُسخت الرسالة');
+  };
+  const close = sw => { if (!popL(close)) return; dead = true; document.removeEventListener('visibilitychange', vis); after ? after() : render(); const e = () => L.remove(); calm || sw === true ? e() : L.animate([{ transform: 'none' }, { transform: 'translateX(-105%)' }], { duration: 320, easing: 'cubic-bezier(.4,0,.7,.4)' }).onfinish = e; };
+  const vis = () => { if (!document.hidden && !dead && !document.activeElement?.matches('input,textarea')) load(); }; document.addEventListener('visibilitychange', vis);
+  const saveLink = (b, v, ok) => busy(b, async () => { link = (await API.org('msg_link', { id: p.id, link: v })).link || ''; L.dataset.k = ''; ok && ok(); draw(); toast(link ? 'حُفظ رابط المجموعة' : 'حُذف الرابط'); });
+  L.addEventListener('click', e => {
+    const b = e.target.closest('button,a'); if (!b) return; const d = b.dataset; if ('x' in d) close(); if ('again' in d) load(true);
+    if (d.send) { if (!link) { toast('أضف رابط المجموعة أولًا'); const i = D('#gl'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); } return; } buzz([10, 30, 14]); mark(rows[+d.send], true); }
+    if (d.un) { buzz(8); mark(rows[+d.un], false).then(() => toast('رجعت إلى قائمة «لم تُرسل»')); } if (d.see) see(rows[+d.see]); if (d.f) { filt = +d.f; seg(b); setTimeout(draw, calm ? 0 : 260); }
+    if ('ls' in d) { const v = D('#gl').value.trim(); v ? saveLink(b, v) : toast('الصق الرابط أولًا'); } if ('te' in d) textSheet('confirm_msg', draw);
+    if ('ed' in d) { const s = sheet(`<h2>رابط مجموعة ${esc(p.name)}</h2><input class="in" id="g2" dir="ltr" inputmode="url" value="${esc(link)}" autocomplete="off"><button class="btn">احفظ الرابط</button>`); s.$('.btn').onclick = x => saveLink(x.currentTarget, s.$('#g2').value, s.close); }
+  });
+  app.append(L); pushL(close); calm || L.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,.9,.24,1)' }); edgeBack(L, close); load(true);
 }
 let names = null; // قائمة الألقاب
 function walk(p, done) {
@@ -534,7 +580,7 @@ app.addEventListener('click', e => {
   if (d.tab) { if (+d.tab === cur) $$('.pane:not([hidden])')[cur].scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); goTab(+d.tab); } if ('new' in d) create(); if (d.open) detail(prg(d.open), b); if (d.link) shareSheet(prg(d.link)); if ('cl' in d) clanSheet(d.cl); 
   if ('themeBtn' in d) { setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); b.outerHTML = themeBtn(); prefs(); } if (d.mode) { seg(b); setMode(d.mode); const t = $('[data-theme-btn]'); if (t) t.outerHTML = themeBtn(); }
   if (d.user) user(+d.user); if ('adduser' in d) user(); if ('pause' in d) busy(b, async () => { const on = !S.paused; b.setAttribute('aria-checked', !on); buzz(12); try { await API.org('pause', { on }); await refresh(); toast(on ? 'أُوقفت كل التسجيلات' : 'عادت التسجيلات كما كانت'); } catch (e) { b.setAttribute('aria-checked', on); throw e; } }); if (d.fam) family({ id: d.fam }); if (d.bankoff) { if (!d.sure) { d.sure = 1; b.textContent = 'تأكيد'; } else busy(b, async () => { await API.org('question_off', { id: d.bankoff }); await refresh(); }); } if ('perma' in d) copyText(HOME, 'نُسخ الرابط الدائم'); if ('code' in d) codeSheet(); if ('setup' in d) setup(); if ('nosetup' in d) { API.set('tzNoSetup', 1); const c = b.closest('.setup'); if (calm) home(); else c.animate([{ height: c.offsetHeight + 'px', opacity: 1 }, { height: 0, opacity: 0, padding: 0, marginBottom: '-20px' }], { duration: 320, easing: 'ease' }).onfinish = home; toast('تجده متى أردت في الإعدادات'); } if ('out' in d) { API.logout(); login(); }
-  if (d.tx) { const t = S.texts.find(x => x.id === d.tx), s = sheet(`<h2>${esc(t.hint)}</h2><textarea class="in" id="tx">${esc(t.v)}</textarea><button class="btn">احفظ النص</button>`); s.$('.btn').onclick = x => busy(x.currentTarget, async () => { const v = s.$('#tx').value.trim(); await API.org('text', { id: t.id, v }); t.v = v; prefs(); s.close(); toast('حُفظ النص'); }); }
+  if (d.tx) textSheet(d.tx); if (d.cf) confirms(prg(d.cf));
 });
 function start() { // آخر نسخة محفوظة تظهر فورًا، ثم تتحدّث
   let c = null; try { c = JSON.parse(API.get('tzBoot')); } catch { } if (c?.me) { Object.assign(S, c); tabs(); render(); lights(350); $('#login').hidden = true; }
