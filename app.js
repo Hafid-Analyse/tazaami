@@ -139,7 +139,7 @@ const setProgram = p => { const i = S.programs.findIndex(x => x.id === p.id); if
 let last = 0;
 async function refresh() { const j = await API.org('boot'); last = Date.now(); Object.assign(S, j); API.set('tzBoot', JSON.stringify(j)); tabs(); if (!layers.length) render(); }
 // التحديث التلقائي: عند ظهور نسخة جديدة يعيد التطبيق تحميل نفسه، إلا إن كان المستخدم وسط عمل
-const VER = '4'; let newer = '';
+const VER = '5'; let newer = '';
 const update = () => { if (!newer || layers.length || document.querySelector('.sheet') || document.activeElement?.matches('input,textarea,select')) return; try { if (sessionStorage.tzVer === newer) return; sessionStorage.tzVer = newer; } catch { return; } location.reload(); };
 const check = () => fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER) { newer = v; update(); } }).catch(() => { });
 check(); setInterval(() => { if (!document.hidden) newer ? update() : check(); }, 60000);
@@ -371,7 +371,7 @@ function parent(p, live) {
 
   /* الإعلان */
   const shut = live && !p.open;
-  const cover = () => go(`<div class="cover">${pic(p)}</div><h1>${esc(p.name)}</h1><p style="white-space:pre-line">${esc(p.desc || T('cover'))}</p><div class="fac"><span>${esc(dayOf(p))}</span>${p.time ? `<span class="num">${esc(p.time)}</span>` : ''}${p.place ? `<span>${esc(p.place)}</span>` : ''}${ages(p) ? `<span>${ages(p)}</span>` : ''}${p.g !== 'الكل' ? `<span>${p.g}</span>` : ''}${p.cap && !shut && !full ? `<span>بقي ${left(p)} مكانًا</span>` : ''}</div>
+  const cover = () => go(`<div class="cover">${pic(p)}</div><h1>${esc(p.name)}</h1><p style="white-space:pre-line">${esc(p.desc || T('cover'))}</p><div class="fac"><span>${esc(dayOf(p))}</span>${p.time ? `<span class="num">${esc(p.time)}</span>` : ''}${p.place ? `<span>${esc(p.place)}</span>` : ''}${ages(p) ? `<span>${ages(p)}</span>` : ''}${p.g !== 'الكل' ? `<span>${p.g}</span>` : ''}${p.cap && !shut && !full ? `<span>${(n => n === 1 ? 'بقي مكان واحد' : n === 2 ? 'بقي مكانان' : n < 11 ? `بقيت ${n} أماكن` : `بقي ${n} مكانًا`)(left(p))}</span>` : ''}</div>
     ${live ? '' : '<p class="dua">معاينة بأسماء تجريبية، ولا يُسجَّل فيها أحد.</p>'}${shut ? `<p class="dua">${p.soon ? 'يُفتح التسجيل ' + esc(when(p.opens)) : esc(T('closed'))}</p>` : `${full ? '<p class="dua">اكتملت الأماكن. سجّل، وسنضعك في قائمة الانتظار.</p>' : ''}<button class="btn" data-n>سجّل أبناءك</button>`}<p class="nota">ملاحظة: ${esc(p.note || T('audience_note'))}</p>`,
     b => 'n' in b.dataset && (X.has() ? busy(b, async () => { try { V = await X.run('view'); V.known ? kids() : fam(); } catch (e) { if (!e.auth) throw e; who(); } }) : who()));
 
