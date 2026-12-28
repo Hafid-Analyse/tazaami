@@ -2,10 +2,14 @@
 const Art = (() => {
   let uid = 0;
   const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const minaret = (x, y, h, w, c) => { // مئذنة هرمية بقرنين كما في شعار المكتب
-    const t = w * .42, top = y - h, p = (a, b) => `${a.toFixed(1)} ${b.toFixed(1)}`;
-    return `<g class="${c}"><path class="f0" d="M${p(x - w / 2, y)}Q${p(x - t / 2 - 2, y - h * .5)} ${p(x - t / 2 - 1, top)}l-1.500-9q2.500-3 4 0l1.800 5.500h${(t - 6.6).toFixed(1)}l1.800-5.500q2.500-3 4 0l-1.500 9Q${p(x + t / 2 + 2, y - h * .5)} ${p(x + w / 2, y)}Z"/>
-    <path class="sh" d="M${p(x - w / 2, y)}Q${p(x - t / 2 - 2, y - h * .5)} ${p(x - t / 2 - 1, top)}h${(t * .34).toFixed(1)}Q${p(x - t * .1, y - h * .5)} ${p(x - w * .18, y)}Z"/></g>`;
+  // صومعة غرداية: برج مربع يضيق صاعدا، وفي أركانه أربعة رؤوس قائمة (الخلفيان أغمق)
+  const minaret = (x, y, h, w, c) => {
+    const t = w * .54, top = y - h, k = h / 80, q = a => a.toFixed(1), fw = t * .2, fh = 11 * k;
+    const pin = (a, hh, cl) => `<path class="${cl}" d="M${q(a)} ${q(top + 1)}v${q(-hh)}q${q(fw / 2)} ${q(-fw * 1.1)} ${q(fw)} 0v${q(hh)}z"/>`;
+    const L = x - t / 2, step = (t - fw) / 3, body = `M${q(x - w / 2)} ${q(y)}Q${q(x - w * .36)} ${q(y - h * .5)} ${q(L)} ${q(top)}H${q(x + t / 2)}Q${q(x + w * .36)} ${q(y - h * .5)} ${q(x + w / 2)} ${q(y)}z`;
+    return `<g class="${c}">${[1, 2].map(i => pin(L + step * i, fh * .92, 'mb')).join('')}<path class="mt" d="${body}"/>${pin(L, fh, 'mt')}${pin(L + step * 3, fh, 'mt')}
+    <path class="sh" d="M${q(x - w / 2)} ${q(y)}Q${q(x - w * .36)} ${q(y - h * .5)} ${q(L)} ${q(top - fh)}h${q(fw * .8)}V${q(top)}Q${q(x - w * .16)} ${q(y - h * .5)} ${q(x - w * .2)} ${q(y)}z"/>
+    ${[.1, .3, .5, .68].map((f, i) => `<rect class="mw" x="${q(x + (i % 2 ? .6 : -1) * k)}" y="${q(top + h * f)}" width="${q((i ? 2 : 3.6) * k)}" height="${q((i ? 3.6 : 4.4) * k)}" rx="${q(k)}"/>`).join('')}</g>`;
   };
   // n: عدد النوافذ، lit: المضاء منها
   function ksar(n, lit, o = {}) {
@@ -22,8 +26,7 @@ const Art = (() => {
     }
     const slot = H.map((h, k) => k).sort(() => R() - .5); // توزيع النوافذ على البيوت بالتساوي
     const per = H.map(() => 0); for (let k = 0; k < n; k++) per[slot[k % slot.length]]++;
-    let out = minaret(200, base - (rows - 1) * dy - 14, 62, 30, 'mn') + minaret(243, base - (rows - 2) * dy - 12, 30, 16, 'mn');
-    out += `<path class="mw" d="M198 ${base - (rows - 1) * dy - 52}h4v9h-4z"/>`;
+    let out = minaret(200, base - (rows - 1) * dy - 14, 80, 36, 'mn') + minaret(246, base - (rows - 2) * dy - 12, 30, 17, 'mn');
     H.forEach(([i, x, y, w, h, f], k) => {
       const X = x.toFixed(1), Y = (y - h).toFixed(1), c = per[k];
       out += `<g><rect class="f${f}" x="${X}" y="${Y}" width="${w.toFixed(1)}" height="${(h + 24).toFixed(1)}"/><rect class="sh" x="${X}" y="${Y}" width="${(w * .24).toFixed(1)}" height="${(h + 24).toFixed(1)}"/><rect class="rm" x="${X}" y="${Y}" width="${w.toFixed(1)}" height="1.800"/>`;
@@ -41,19 +44,40 @@ const Art = (() => {
     out = out.replace(/class="w" data-w="(\d+)"/g, (_, w) => `class="w${rank[w] < lit ? ' on' : ''}" data-r="${rank[w]}" style="--d:${rank[w]}"`);
     return out;
   }
-  const palm = (x, y, s, c = 'pl') => `<g class="${c}" transform="translate(${x} ${y}) scale(${s})"><path class="tk" d="M-2 0q3-20 0-42h4q3 22 1 42z"/><path d="M0-42q-16-12-27 3 14-7 27-3zM0-42q-18-3-23 14 10-11 23-14zM0-42q16-12 27 3-14-7-27-3zM0-42q18-3 23 14-10-11-23-14zM0-42q-6-17-19-15 12 4 19 15zM0-42q6-17 19-15-12 4-19 15z"/></g>`;
+  const palm = (x, y, s, c = 'pl') => `<g class="${c}" transform="translate(${x} ${y}) scale(${s})"><path class="tk" d="M-2.500 0q3-20 .5-42h4q3 22 1 42z"/><path d="M0-42q-16-12-27 3 14-7 27-3zM0-42q-18-3-23 14 10-11 23-14zM0-42q16-12 27 3-14-7-27-3zM0-42q18-3 23 14-10-11-23-14zM0-42q-6-17-19-15 12 4 19 15zM0-42q6-17 19-15-12 4-19 15zM0-42q-4-12 1-21 4 9-1 21zM0-42q-12 3-13 19 6-12 13-19zM0-42q12 3 13 19-6-12-13-19z"/><path class="dt" d="M-6-40q-5 5-3 11 5-3 5-10zM6-40q5 5 3 11-5-3-5-10zM-1.500-39q-1 7 1.500 10 2.500-3 1.500-10z"/></g>`;
+  // البئر (تيرست): عمودان من طين، وخشبتان بينهما البكرة، ودلو من جلد يصب في الحوض
+  const well = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="wd" d="M-15-45h31v3h-31zM-15-31h31v3h-31z"/>
+    <path class="f0" d="M-22 0q3-26 5-50 4-5 8 0 2 26 3 50zM8 0q0-26 2-50 4-5 8 0 3 24 6 50z"/><path class="sh" d="M-22 0q3-26 5-50 1-2 3-2.500-2 27-3 52.500zM8 0q0-26 2-50 1-2 3-2.500-2 27-2 52.500z"/>
+    <circle class="wd" cy="-37" r="7"/><circle class="wd2" cy="-37" r="4.600"/><circle class="wd" cy="-37" r="1.500"/><path class="rp" d="M7-37V-24M-7-37-46-26"/>
+    <path class="lh" d="M2-25q6-3 10 0 3 9-1 13 5 5 13 7l-2 4q-12-2-16-9-7-5-4-15z"/><path class="wt" d="M22-3.500q6 1 7 9h-4q0-5-4-6z"/>
+    <path class="f0" d="M-26 0H46l5 13H-28z"/><path class="wt" d="M12 2.500h31l2.500 7H12z"/><path class="wl2" d="M16 5.500h9M31 7.500h9"/><path class="st" d="M-20 4h6v4h-6zM-10 3h7v4h-7zM1 5h7v4H1z"/></g>`;
+  // تيسنباض: سقف واطئ مبيض على صف أعمدة، يدخل السيل من بينها فتقتسمه خمس سواق
+  const tis = (x, y, s) => { const R = rnd(9); return `<g transform="translate(${x} ${y}) scale(${s})"><path class="op" d="M-58-17H58V0H-58z"/><path class="wt" d="M-58-4H58V1H-58z"/>
+    ${Array.from({ length: 12 }, (_, i) => { const a = -60 + i * 10.500, w = 3.400 + R() * 1.600, l = R() * 1.400; return `<path class="wh" d="M${a.toFixed(1)}-18h${(w + 1).toFixed(1)}q-1.200 9 ${l.toFixed(1)} 19h${(-w - .6).toFixed(1)}q.8-10-${(l + .4).toFixed(1)}-19z"/>`; }).join('')}
+    <path class="wh" d="M-64-17q-2-9 3-13 14-3 30-1.500t32-.8 32 .6 28 1q5 5 3 13.700z"/><path class="sh" d="M-64-17q-.5-3 0-5H64.500q.5 2-.5 5z"/></g>`; };
+  // المنسج: زربية نصف منسوجة على نول قائم
+  const loom = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="wp" d="M-15-46V-30M-12-46V-30M-9-46V-30M-6-46V-30M-3-46V-30M0-46V-30M3-46V-30M6-46V-30M9-46V-30M12-46V-30M15-46V-30"/>
+    <path fill="#8E1620" d="M-17-31H17V-5H-17z"/><path fill="#FFCF3F" d="M-17-28.500H17v1.600H-17zM-17-9H17v1.600H-17z"/><path fill="#FFF4DA" d="m-10-25 5.500 7-5.500 7-5.500-7zM10-25l5.500 7-5.500 7-5.500-7z"/><path fill="#1E1957" d="m-10-21.500 2.800 3.500-2.800 3.500-2.800-3.500zM10-21.500l2.800 3.500-2.800 3.500-2.800-3.500z"/><path fill="#FFCF3F" d="m0-23 3 5-3 5-3-5z"/><path stroke="#FFF4DA" stroke-width="1.200" d="M-15-5v3M-11-5v3M-7-5v3M-3-5v3M1-5v3M5-5v3M9-5v3M13-5v3"/>
+    <path class="wd" d="M-22-52h4V2h-4zM18-52h4V2h-4zM-25-48.500h50v3.500h-50zM-24-3.500h48V-.5h-48z"/></g>`;
   const cloud = (x, y, s, k) => `<path class="cl ${k}" transform="translate(${x} ${y}) scale(${s})" d="M0 14a10 10 0 0 1 4-19 15 15 0 0 1 28-3 11 11 0 0 1 17 9 7 7 0 0 1 1 13z"/>`;
-  // المشهد الكامل. p من 0 إلى 1: ارتفاع الشمس
+  // المشهد الكامل. p من 0 إلى 1: ارتفاع الشمس. يظهر كله مهما كان شكل الإطار، والأرض ممتدة خارج حدوده
   function scene(o = {}) {
-    const p = o.p ?? .6, sy = 150 - p * 92, sx = o.sx ?? 292;
-    return `<svg class="scene ${o.cls || ''}" viewBox="0 0 400 ${o.h || 250}" preserveAspectRatio="xMidYMax ${o.fit || 'slice'}" aria-hidden="true">
-    <g class="stars">${[[30, 40], [70, 90], [110, 28], [150, 70], [350, 30], [320, 100], [380, 80], [230, 24], [20, 120], [185, 16]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1 + i % 3 * .4}" style="--d:${i}"/>`).join('')}</g>
+    const p = o.p ?? .6, sy = 132 - p * 86, sx = o.sx ?? 304, top = o.top ?? 26, bot = o.bot ?? 292;
+    const saqya = [[176, 'q-10 24-46 42t-60 62'], [202, 'q-6 28-26 46t-26 58'], [228, 'q0 30 0 104'], [254, 'q6 28 26 46t26 58'], [280, 'q8 24 40 42t60 62']];
+    return `<svg class="scene ${o.cls || ''}" viewBox="46 ${top} 308 ${bot - top}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <g class="stars">${[[30, 40], [70, 90], [110, 28], [150, 70], [350, 30], [320, 100], [380, 80], [230, 24], [20, 120], [185, 16], [90, -20], [290, -34], [170, -50]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1 + i % 3 * .4}" style="--d:${i}"/>`).join('')}</g>
     <g class="sun" style="--sy:${sy}px;--sx:${sx}px"><circle class="s1" r="31"/><circle class="s2" r="26"/><clipPath id="sc${++uid}"><circle r="26"/></clipPath><g clip-path="url(#sc${uid})"><circle class="s3" cx="7" cy="-6" r="23"/></g></g>
-    ${cloud(40, 62, .9, 'a')}${cloud(330, 42, .7, 'b')}
-    <path class="hl" d="M0 196q60-34 130-14t120-8 150 10v80H0z"/>
-    ${palm(28, 214, .8)}${palm(52, 220, .6)}${palm(372, 216, .85)}${palm(350, 222, .55)}
-    <g class="ks">${ksar(o.n, o.lit, o)}</g>
-    <path class="gd" d="M0 226q90-10 200-3t200-2v60H0z"/>${palm(12, 240, 1)}${palm(388, 238, .95)}</svg>`;
+    ${cloud(52, 58, .9, 'a')}${cloud(330, 32, .7, 'b')}
+    <path class="hl" d="M-400 200q200-40 400-14 60-24 130-8t120-6 150 10q200-24 400 10v80H-400z"/>
+    ${[[-150, 208, .8], [-96, 212, .6], [-40, 208, .75], [4, 212, .6], [440, 210, .75], [500, 212, .6], [560, 208, .8]].map(a => palm(...a)).join('')}${palm(38, 210, .62)}${palm(58, 214, .5)}${palm(364, 212, .66)}${palm(344, 215, .48)}
+    <g class="ks" transform="translate(40 31.200) scale(.8)">${ksar(o.n, o.lit, o)}</g>
+    <path class="gd" d="M-400 212q300-8 600-2t600-2v300H-400z"/>
+    <path class="wt" d="M800 214q-300 6-430 6-90 1-130 16h-24q30-22 154-23 150-2 430-6z"/>
+    <path class="gn" d="M-400 268q340-12 540-14l180 0q180 2 480 14v240H-400z"/>
+    ${palm(146, 254, .66)}
+    <g class="sq">${saqya.map(([x, d]) => `<path class="sb" d="M${x} 251${d}"/><path class="sw" d="M${x} 250${d}"/><path class="sl" d="M${x} 251${d}"/>`).join('')}</g>
+    ${tis(228, 252, .92)}${well(88, 264, 1.12)}${loom(323, 272, .92)}
+    ${palm(50, 312, .8)}${palm(164, 306, .6)}${palm(254, 308, .62)}${palm(362, 312, .82)}${palm(-30, 296, 1.1)}${palm(430, 298, 1.1)}${palm(-110, 300, 1)}${palm(510, 300, 1)}</svg>`;
   }
   // إعلانات تجريبية مرسومة
   const props = {

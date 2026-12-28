@@ -99,7 +99,7 @@ let shown = false;
 function home() {
   const p = star(), top = `<div class="row">${logo}<span class="grow"></span>${themeBtn()}</div><h1>${greet()}</h1>`, mk = can('programs') ? `<button class="act a tap" data-new>${I('plus')}<span>أنشئ برنامجًا جديدًا</span></button>` : '';
   const foot = `<div><img class="maktab" src="img/maktab.jpg" alt="مكتب قصر تغردايت بالعاصمة"></div>`;
-  if (!p) { put('#p0', `<div class="hero"><div class="hero-t">${top}<p>القصر ينتظر أول برنامج</p></div>${Art.scene({ n: 40, lit: 0, p: .2, h: 250 })}</div><div class="lift">${mk ? `<div class="acts one">${mk}</div>` : '<div class="card"><h3>لا برامج بعد</h3></div>'}${foot}</div>`); return; }
+  if (!p) { put('#p0', `<div class="hero"><div class="hero-t">${top}<p>القصر ينتظر أول برنامج</p></div>${Art.scene({ n: 40, lit: 0, p: .2, bot: 318 })}</div><div class="lift">${mk ? `<div class="acts one">${mk}</div>` : '<div class="card"><h3>لا برامج بعد</h3></div>'}${foot}</div>`); return; }
   const td = [], t = (ic, a, b, go) => td.push(`<button class="todo" ${go}><i>${I(ic)}</i><span class="grow">${esc(a)}<br><small>${esc(b)}</small></span>${I('go')}</button>`);
   S.programs.filter(x => !x.old).forEach(x => {
     const go = `data-open="${x.id}"`;
@@ -111,7 +111,7 @@ function home() {
   });
   (S.users || []).filter(u => u.active && !u.ready).forEach(u => t('key', `${u.name} لم يختر رمزه بعد`, 'أرسل إليه رابط الدخول', `data-user="${u.id}"`));
   const nw = p.n > 2 && p.n < 11 ? 'نوافذ أضاءت' : 'نافذة أضاءت', money = p.cash != null;
-  const ch = put('#p0', `<div class="hero"><div class="hero-t">${top}<p><b class="num" data-r="reg">0</b>${nw} في ${esc(p.name)}${p.cap ? `، بقيت ${left(p)}` : ''}</p></div>${Art.scene({ n: wins(p), lit: Math.min(p.n, wins(p)) / wins(p) * Math.min(110, Math.max(6, wins(p))), p: p.cap ? Math.min(1, p.n / p.cap) : .62, cls: shown ? '' : 'off', h: 250 })}</div>
+  const ch = put('#p0', `<div class="hero"><div class="hero-t">${top}<p><b class="num" data-r="reg">0</b>${nw} في ${esc(p.name)}${p.cap ? `، بقيت ${left(p)}` : ''}</p></div>${Art.scene({ n: wins(p), lit: Math.min(p.n, wins(p)) / wins(p) * Math.min(110, Math.max(6, wins(p))), p: p.cap ? Math.min(1, p.n / p.cap) : .62, cls: shown ? '' : 'off', bot: 318 })}</div>
   <div class="lift"><div class="acts ${mk ? '' : 'no-a'}">${mk}<button class="act b tap" data-open="${p.id}">${can('attendance') ? 'سجّل الحضور' : 'افتح القائمة'}</button><button class="act c tap" data-link="${p.id}">رابط البرنامج</button></div>${can('programs') ? `<div class="card row ${S.paused ? 'stop' : ''}"><div class="grow"><h3>${S.paused ? 'كل التسجيلات موقوفة' : 'التسجيلات تعمل'}</h3><small>${S.paused ? 'الولي يجد: ' + esc(T('no_program')) : (n => n ? `${n === 1 ? 'برنامج واحد مفتوح' : n === 2 ? 'برنامجان مفتوحان' : n + ' برامج مفتوحة'} للأولياء` : 'لا برنامج مفتوح الآن')(S.programs.filter(x => x.open).length)}</small></div><button class="sw" role="switch" data-pause aria-label="تشغيل التسجيلات كلها" aria-checked="${!S.paused}"></button></div>` : ''}${setupCard()}
   <div class="card fig ${money ? '' : 'f2'}"><div><b class="num" data-r="reg2">0</b><small>مسجّل</small></div><div><b class="num" data-r="here">0</b><small>حاضر</small></div>${money ? '<div><b class="num" data-r="cash">0</b><small>دج مستلمة</small></div>' : ''}</div>
   <div class="card"><h2>يحتاج نظرك</h2>${td.join('') || `<div class="todo"><i class="g">${I('ok')}</i><span class="grow">كل شيء على ما يرام</span></div>`}</div>${foot}</div>`);
@@ -139,7 +139,7 @@ const setProgram = p => { const i = S.programs.findIndex(x => x.id === p.id); if
 let last = 0;
 async function refresh() { const j = await API.org('boot'); last = Date.now(); Object.assign(S, j); API.set('tzBoot', JSON.stringify(j)); tabs(); if (!layers.length) render(); }
 // التحديث التلقائي: عند ظهور نسخة جديدة يعيد التطبيق تحميل نفسه، إلا إن كان المستخدم وسط عمل
-const VER = '5'; let newer = '';
+const VER = '6'; let newer = '';
 const update = () => { if (!newer || layers.length || document.querySelector('.sheet') || document.activeElement?.matches('input,textarea,select')) return; try { if (sessionStorage.tzVer === newer) return; sessionStorage.tzVer = newer; } catch { return; } location.reload(); };
 const check = () => fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && v !== VER) { newer = v; update(); } }).catch(() => { });
 check(); setInterval(() => { if (!document.hidden) newer ? update() : check(); }, 60000);
